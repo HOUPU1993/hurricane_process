@@ -62,7 +62,6 @@ ANIM.stream = (ctx, api) => {
           ctx.fillStyle = SIGN[s]; ctx.beginPath(); ctx.arc(cx + 20, y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
           U.text(ctx, label, cx + 30, y, { color: s && i === 2 ? SIGN[s] : C.ink, size: 13.5, sans: true, weight: 400 });
           const tw = ctx.measureText(label).width;
-          if (s) U.text(ctx, s === "-" ? "−" : s, cx + colW - 16, y, { color: SIGN[s], size: 12, align: "right" });
           pos[`${i}:${k}`] = [cx + 30 + tw + 8, y - 4];
         });
         ctx.globalAlpha = 1;
@@ -84,7 +83,6 @@ ANIM.stream = (ctx, api) => {
           const u = (t * 0.05 + j / 14 + k * 0.07) % 1;
           ctx.fillStyle = col; ctx.fillRect(U.lerp(lx, x1, u) - 1.5, y - 1.5, 3, 3);
         }
-        U.text(ctx, s === "-" ? "−" : s, x1, y - 6, { color: col, size: 11, align: "right" });
         ctx.globalAlpha = 1;
         pos[`g${k}`] = (x) => [x, y];
       });
@@ -109,7 +107,7 @@ ANIM.stream = (ctx, api) => {
           ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, ky, 4.5, 0, Math.PI * 2); ctx.fill();
           U.pill(ctx, q.text, kx + 10, ky, { color: C.ink, border: "#3a3f48", size: 10, align: "left" });
         });
-        U.text(ctx, "+ pulls toward leaving   − pulls toward staying", x0, h * 0.985, { color: C.faint, size: 9.5 });
+        U.text(ctx, "green pulls toward leaving · red pulls toward staying", x0, h * 0.985, { color: C.faint, size: 9.5 });
         U.text(ctx, "hypothesized competition", x1, h * 0.985, { color: C.faint, size: 9.5, align: "right" });
         ctx.globalAlpha = 1;
       }

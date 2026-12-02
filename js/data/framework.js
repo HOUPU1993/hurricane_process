@@ -36,11 +36,11 @@ window.FRAMEWORK = {
     },
     {
      "label": "Family evacuation plan",
-     "sign": "-",
+     "sign": "+",
      "cites": {
-      "halim2021": "-",
-      "horney2008": "-",
-      "lazo2015": "-"
+      "halim2021": "+",
+      "horney2008": "+",
+      "lazo2015": "+"
      },
      "children": []
     },
