@@ -17,7 +17,6 @@ ANIM.stream = (ctx, api) => {
   // typical pairs (hypothesized): compete = pull opposite ways, reinforce = pull the same way
   const PAIRS = [
     { kind: "compete", a: ["M4", "Evacuation order", "Phase I"], b: ["M1", "False alarms", "general"] },
-    { kind: "compete", a: ["M4", "Power outage", "Phase III"], b: ["M2", "Mortgage status", "general"] },
     { kind: "reinforce", a: ["M4", "Actual exposure", "Phase II"], b: ["M5", "Peer evacuation", "general"], out: "leave" },
     { kind: "reinforce", a: ["M1", "Optimistic bias", "general"], b: ["M3", "Tenure length", "general"], out: "stay" },
   ];

@@ -255,7 +255,7 @@ ANIM.graph = (ctx, api) => {
         const mid = norm([pu[0] + n.u[0], pu[1] + n.u[1], pu[2] + n.u[2]]), mr = (prr + n.rr) / 2;
         const qc = P(mid.map((x) => x * mr));
         ctx.strokeStyle = U.rgba(col, (0.1 + n.glow * 0.6) * depthA(n.dep));
-        ctx.lineWidth = (0.7 + n.glow * 0.9) * n.f;
+        ctx.lineWidth = ([0, 2.2, 1.5, 1.1, 0.9][Math.min(n.depth, 4)] * (0.5 + n.glow * 0.7) + 0.3) * n.f;
         ctx.beginPath(); ctx.moveTo(pp[0], pp[1]); ctx.quadraticCurveTo(qc[0], qc[1], n.x, n.y); ctx.stroke();
       }
       ctx.lineWidth = 1;
@@ -271,7 +271,7 @@ ANIM.graph = (ctx, api) => {
           U.text(ctx, "outcome", centre[0], centre[1] + 7, { color: C.ink, size: 9.5, align: "center", base: "middle" });
         }
         const col = MCOL[n.mech], g = n.glow, da = depthA(n.dep);
-        const r = (n.depth === 0 ? 12 : 3 + g * 1.5) * n.f;
+        const r = (n.depth === 0 ? 12 : [0, 6, 4.5, 3.4, 2.8][Math.min(n.depth, 4)] + g * 1) * n.f;
         const st = mode === "framework" ? null : tested.has(n) ? "done" : progressing.has(n) ? "prog" : "todo";
         ctx.globalAlpha = (0.3 + g * 0.7) * da;
         if (n.depth === 0) { ctx.fillStyle = "#000"; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
@@ -285,17 +285,19 @@ ANIM.graph = (ctx, api) => {
           const q = P(n.u.map((x) => x * 1.12));
           if (g <= 0.5 || mode !== "framework") { ctx.globalAlpha = da; U.text(ctx, `${n.code} ${n.label}`, q[0], q[1], { color: C.faint, size: 10.5, align: q[0] < cx ? "right" : "left", base: "middle" }); ctx.globalAlpha = 1; }
         } else if (g > 0.45) {
-          // leaves: label beside the node; inner nodes: label above, in the branch colour
-          const left = n.x < centre[0], inner = n.kids.length > 0;
-          ctx.globalAlpha = Math.max(0.35, da);
-          const col2 = n === hover ? C.ink : inner ? U.mix("#555b66", MCOL[n.mech], (g - 0.45) / 0.55) : U.mix("#555b66", "#e6e8ec", (g - 0.45) / 0.55);
-          if (inner) {
-            ctx.font = U.font(10, 600);
-            const tw = ctx.measureText(n.label).width;
-            ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(n.x - tw / 2 - 3, n.y - 21, tw + 6, 13);
-            U.text(ctx, n.label, n.x, n.y - 9, { color: col2, size: 10, weight: 600, align: "center", base: "bottom" });
-          }
-          else U.text(ctx, n.label, n.x + (left ? -8 : 8), n.y, { color: col2, size: 10, align: left ? "right" : "left", base: "middle" });
+          // typographic hierarchy by depth: level 1 large bold sans in branch colour, then smaller and lighter
+          const k = (g - 0.45) / 0.55, lvl = Math.min(n.depth, 4), out = n.x < centre[0], left = n.kids.length ? !out : out; // inner labels face the centre, leaves face outward
+          const style = [null,
+            { size: 13.5, sans: true, weight: 700, color: U.mix("#555b66", MCOL[n.mech], k) },
+            { size: 11.5, sans: true, weight: 600, color: U.mix("#555b66", "#e6e8ec", k) },
+            { size: 10.5, sans: false, weight: 400, color: U.mix("#555b66", "#b4b8bf", k) },
+            { size: 9.5, sans: false, weight: 400, color: U.mix("#3a3f48", "#8b919c", k) }][lvl];
+          if (n === hover) style.color = C.ink;
+          ctx.globalAlpha = Math.max(0.4, da);
+          ctx.font = style.sans ? U.sans(style.size, style.weight) : U.font(style.size, style.weight);
+          const tw = ctx.measureText(n.label).width, lx = n.x + (left ? -9 : 9);
+          if (n.kids.length) { ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(left ? lx - tw - 3 : lx - 3, n.y - style.size * 0.7, tw + 6, style.size * 1.4); }
+          U.text(ctx, n.label, lx, n.y, { ...style, align: left ? "right" : "left", base: "middle" });
           ctx.globalAlpha = 1;
         }
       }
