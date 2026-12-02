@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hurricane Evacuation · Research to Practice</title>
-<link rel="stylesheet" href="css/main.css?v=1796192451">
+<link rel="stylesheet" href="css/main.css?v=1796192978">
 </head>
 <body>
 
@@ -133,9 +133,18 @@
       <div class="kicker">06 · Short-term · Hurricane Ian</div>
       <h2>Three mechanisms, three projects</h2>
       <ul class="pts">
-        <li data-n="01" style="--c:var(--amber)"><b>Property &amp; emotional attachment</b><span>active mortgage · tenure length — Second-year talk ✓</span><span><a class="viz" href="https://houpu1993.github.io/hurricane_vis_tool/" data-frame="https://houpu1993.github.io/hurricane_vis_tool/" data-title="Second-year talk · Hurricane Ian evacuation study">Open visualization ↗</a></span></li>
-        <li data-n="02" style="--c:var(--red)"><b>Risk assessment</b><span>after: impacts at home — GEOG 214A ✓</span><span><a class="viz" href="https://houpu1993.github.io/hurricane_GEOG214A/#1" data-frame="https://houpu1993.github.io/hurricane_GEOG214A/#1" data-title="GEOG 214A · flooding, power outage, house damage">Open visualization ↗</a></span></li>
-        <li data-n="03" style="--c:var(--blue)"><b>Social influence</b><span>peer evacuation influence — UF symposium, March</span><span><a class="viz" href="assets/peer-evacuation-abstract.pdf" data-modal="peer" data-title="Peer evacuation pressure · from aggregated proxies to network graph learning">Open abstract ↗</a></span></li>
+        <li class="proj" data-n="01" style="--c:var(--amber)">
+          <a class="thumb" href="https://houpu1993.github.io/hurricane_vis_tool/" data-frame="https://houpu1993.github.io/hurricane_vis_tool/" data-title="Second-year research · Understanding human–place relationships"><iframe src="https://houpu1993.github.io/hurricane_vis_tool/" loading="lazy" tabindex="-1" title="preview"></iframe></a>
+          <div class="pinfo"><small>Second-year research ✓</small><b>Understanding Human–Place Relationships</b><span>Emotional attachment to home, financial ties to property, and evacuation outcomes.</span><em>Framework coverage: M2 &amp; M3</em></div>
+        </li>
+        <li class="proj" data-n="02" style="--c:var(--red)">
+          <a class="thumb" href="https://houpu1993.github.io/hurricane_GEOG214A/#1" data-frame="https://houpu1993.github.io/hurricane_GEOG214A/#1" data-title="GEOG 214A · flooding, power outage and house damage"><iframe src="https://houpu1993.github.io/hurricane_GEOG214A/#1" loading="lazy" tabindex="-1" title="preview"></iframe></a>
+          <div class="pinfo"><small>GEOG 214A ✓</small><b>Actual Impacts at Home</b><span>How flooding, power outage and house damage shape evacuation after landfall.</span><em>Framework coverage: M4</em></div>
+        </li>
+        <li class="proj" data-n="03" style="--c:var(--blue)">
+          <a class="thumb pdf" href="assets/peer-evacuation-abstract.pdf" data-modal="peer" data-title="AI &amp; Cities Symposium · peer evacuation pressure"><img src="assets/abstract-thumb-1.png" alt="Abstract, page 1"></a>
+          <div class="pinfo"><small>AI &amp; Cities Symposium · UF · March</small><b>Peer Evacuation Pressure</b><span>From aggregated proxies to network graph learning on mobile phone data.</span><em>Framework coverage: M5</em></div>
+        </li>
       </ul>
     </div>
     <div class="stage"><canvas data-anim="graph" data-mode="progress"></canvas></div>
@@ -196,6 +205,7 @@
 
 <div class="modal" id="modal" hidden>
   <div class="modal-bar"><span class="modal-title"></span><span class="modal-actions"><a class="modal-open" target="_blank" rel="noopener">open in new tab ↗</a><button type="button" class="modal-close" aria-label="Close">esc ✕</button></span></div>
+  <div class="modal-tabs" hidden><button type="button" data-tab="pdf" class="on">Abstract · PDF</button><button type="button" data-tab="viz">Visual summary</button></div>
   <iframe class="modal-frame" title="Visualization"></iframe>
   <div class="modal-peer">
     <div class="pv-head">
@@ -209,18 +219,18 @@
 <div class="progress" id="progress"></div>
 <div class="hint">← → step · N notes</div>
 
-<script src="js/lib.js?v=1796192451"></script>
-<script src="js/data/geo.js?v=1796192451"></script>
-<script src="js/data/framework.js?v=1796192451"></script>
-<script src="js/anim/hero.js?v=1796192451"></script>
-<script src="js/anim/phases.js?v=1796192451"></script>
-<script src="js/anim/model.js?v=1796192451"></script>
-<script src="js/anim/vision.js?v=1796192451"></script>
-<script src="js/anim/graph.js?v=1796192451"></script>
-<script src="js/anim/stream.js?v=1796192451"></script>
-<script src="js/anim/events.js?v=1796192451"></script>
-<script src="js/anim/tools.js?v=1796192451"></script>
-<script src="js/peer.js?v=1796192451"></script>
-<script src="js/core.js?v=1796192451"></script>
+<script src="js/lib.js?v=1796192978"></script>
+<script src="js/data/geo.js?v=1796192978"></script>
+<script src="js/data/framework.js?v=1796192978"></script>
+<script src="js/anim/hero.js?v=1796192978"></script>
+<script src="js/anim/phases.js?v=1796192978"></script>
+<script src="js/anim/model.js?v=1796192978"></script>
+<script src="js/anim/vision.js?v=1796192978"></script>
+<script src="js/anim/graph.js?v=1796192978"></script>
+<script src="js/anim/stream.js?v=1796192978"></script>
+<script src="js/anim/events.js?v=1796192978"></script>
+<script src="js/anim/tools.js?v=1796192978"></script>
+<script src="js/peer.js?v=1796192978"></script>
+<script src="js/core.js?v=1796192978"></script>
 </body>
 </html>

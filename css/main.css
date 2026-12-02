@@ -116,3 +116,25 @@ body.notes .sub.on .note{display:block}
 .pv-steps button i{font:11px var(--mono);font-style:normal;margin-right:10px}
 .pv-steps button.on{color:var(--ink);border-left-color:var(--blue)}
 .pv-note{margin-top:14px;color:var(--mute);font-size:13.5px;line-height:1.5;min-height:4.5em}
+
+/* project cards (slide 06): live preview on the left, text on the right */
+.pts li.proj{grid-template-columns:28px 150px 1fr;gap:0 14px;align-items:center;padding:12px 0 12px 14px}
+.pts li.proj::before{align-self:start;padding-top:6px}
+.proj .thumb{position:relative;display:block;width:150px;height:96px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b0c0f;opacity:.55;transition:opacity .3s,border-color .3s,transform .3s}
+.proj .thumb iframe{position:absolute;left:0;top:0;width:1280px;height:820px;border:0;transform:scale(.1172);transform-origin:0 0;pointer-events:none}
+.proj .thumb img{width:100%;height:100%;object-fit:cover;object-position:top;filter:invert(.92) hue-rotate(180deg)}
+.proj .thumb::after{content:"open ↗";position:absolute;right:6px;bottom:5px;font:10px var(--mono);color:var(--ink);background:rgba(0,0,0,.65);padding:1px 6px;border-radius:6px;opacity:0;transition:opacity .2s}
+.proj .thumb:hover{transform:scale(1.03)}
+.proj .thumb:hover::after{opacity:1}
+.pts li.proj.on .thumb{opacity:1;border-color:var(--c)}
+.proj .pinfo{display:flex;flex-direction:column;gap:3px;min-width:0}
+.proj .pinfo small{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.proj .pinfo b{font-size:16px;line-height:1.25}
+.proj .pinfo span{grid-column:auto;font-size:13px;line-height:1.45}
+.proj .pinfo em{font-style:normal;font:11px var(--mono);color:var(--faint)}
+.pts li.proj.on .pinfo small{color:var(--mute)}
+.modal-tabs{display:flex;gap:6px;margin-bottom:10px}
+.modal-tabs[hidden]{display:none}
+.modal-tabs button{background:none;border:1px solid var(--line);color:var(--mute);font:11px var(--mono);border-radius:99px;padding:4px 12px;cursor:pointer}
+.modal-tabs button.on{color:var(--ink);border-color:var(--blue)}
+.modal-peer[hidden],.modal-frame[hidden]{display:none}

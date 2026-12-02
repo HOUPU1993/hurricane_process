@@ -161,17 +161,27 @@
   const modal = document.getElementById("modal");
   const frame = modal.querySelector(".modal-frame"), peerBox = modal.querySelector(".modal-peer");
   let peer = null;
+  const tabs = modal.querySelector(".modal-tabs");
+  let pdfHref = "";
+  function showTab(tab) {
+    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    const viz = tab === "viz";
+    frame.hidden = viz; peerBox.hidden = !viz;
+    if (viz) { peer = peer || PeerViz(peerBox.querySelector(".pv-canvas"), peerBox.querySelector(".pv-steps")); requestAnimationFrame(() => peer.start()); }
+    else { peer?.stop(); frame.src = pdfHref; }
+  }
+  tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   function openModal(a) {
     modal.querySelector(".modal-title").textContent = a.dataset.title || "";
     modal.querySelector(".modal-open").href = a.getAttribute("href");
     const isPeer = a.dataset.modal === "peer";
-    frame.hidden = isPeer; peerBox.hidden = !isPeer;
-    if (!isPeer) frame.src = a.dataset.frame;
+    tabs.hidden = !isPeer;
     modal.hidden = false;
-    if (isPeer) { peer = peer || PeerViz(peerBox.querySelector(".pv-canvas"), peerBox.querySelector(".pv-steps")); requestAnimationFrame(() => peer.start()); }
+    if (isPeer) { pdfHref = a.getAttribute("href"); showTab("pdf"); }
+    else { peerBox.hidden = true; frame.hidden = false; frame.src = a.dataset.frame; }
   }
   function closeModal() { modal.hidden = true; frame.src = "about:blank"; peer?.stop(); }
-  document.querySelectorAll("a.viz").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openModal(a); }));
+  document.querySelectorAll("a.viz, a.thumb").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openModal(a); }));
   modal.querySelector(".modal-close").addEventListener("click", closeModal);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); }, true);
 
