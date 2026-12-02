@@ -50,29 +50,10 @@ ANIM.events = (ctx, api) => {
 
   return {
     draw(t, dt) {
-      const { w, h, step, mouse } = api;
+      const { w, h, mouse } = api;
+      // step 3 (compare) keeps the step-2 view running; no separate animation
+      const step = Math.min(api.step, 1);
       if (step !== lastStep) { lastStep = step; playAt = t; }
-      if (step === 2) {
-        // step 3 is an explanation only
-        const cx = w * 0.08, a2 = U.clamp((t - playAt) * 1.5);
-        ctx.globalAlpha = a2;
-        U.text(ctx, "WHY COMPARE", cx, h * 0.24, { color: C.teal, size: 11 });
-        U.text(ctx, "Across states · hurricanes · evacuation phases", cx, h * 0.24 + 36, { color: C.ink, size: 26, sans: true, weight: 600 });
-        const L = [
-          [C.ink, "Stable", "mechanisms that act the same way in every storm and phase"],
-          [C.red, "Competing", "mechanisms that pull toward leaving and staying at once"],
-          [C.teal, "Reinforcing", "mechanisms that push in the same direction"],
-        ];
-        L.forEach(([c, k, v], i) => {
-          const y = h * 0.42 + i * 64, ai = U.clamp((t - playAt) * 1.5 - 0.3 - i * 0.25);
-          ctx.globalAlpha = ai;
-          ctx.fillStyle = c; ctx.fillRect(cx, y - 18, 3, 40);
-          U.text(ctx, k, cx + 18, y, { color: c, size: 18, sans: true, weight: 600 });
-          U.text(ctx, v, cx + 18, y + 22, { color: C.mute, size: 14, sans: true, weight: 400 });
-        });
-        ctx.globalAlpha = 1;
-        return;
-      }
       const mw = w * 0.64, mh = h * 0.86, my0 = h * 0.02;
       const P = ([lon, lat]) => [mw / 2 + (lon - cam.x) * COSY * cam.s, my0 + mh / 2 - (lat - cam.y) * cam.s];
 
@@ -122,10 +103,13 @@ ANIM.events = (ctx, api) => {
       const since = t - playAt;
       E.forEach((e, i) => {
         if (i === focus) return;
-        const shown = step === 0 ? false : step === 1 ? i < played : true;
+        // step 1: only storms already reached in the time-ordered tour, drawn quietly
+        const shown = step === 1 && (hoverRow >= 0 || i < cyc % E.length);
         if (!shown) return;
-        drawCbg(e, 1, step === 1 ? 0.35 : 0.22);
-        drawTrack(e, 1, step === 1 ? 0.35 : 0.22, 1.2);
+        drawCbg(e, 1, 0.18);
+        ctx.globalAlpha = 0.25; ctx.strokeStyle = "#5d636e"; ctx.lineWidth = 1;
+        ctx.beginPath(); e.track.forEach((q, k) => { const [x, y] = P(q); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+        ctx.globalAlpha = 1;
       });
       // focus event on top
       const fe = E[focus];
@@ -203,7 +187,7 @@ ANIM.events = (ctx, api) => {
       for (let y = 2019; y <= 2025; y++) { const x = U.lerp(tx0, tx1, (y - 2019) / 6); ctx.fillStyle = "#3a3f48"; ctx.fillRect(x, ty - 3, 1, 6); if (y < 2025) U.text(ctx, String(y), x + 3, ty + 14, { color: C.faint, size: 9 }); }
       E.forEach((e, i) => {
         const dd = new Date(e.landfall), u = (dd.getFullYear() - 2019 + (dd.getMonth() + dd.getDate() / 31) / 12) / 6;
-        const x = U.lerp(tx0, tx1, u), shown = step === 0 ? i === IAN : step === 1 ? i < played : true;
+        const x = U.lerp(tx0, tx1, u), shown = step === 0 ? i === IAN : hoverRow >= 0 || i <= cyc % E.length;
         if (!shown) return;
         const r = 2.5 + Math.sqrt(e.cbg.length) / 10;
         ctx.fillStyle = i === focus ? C.ink : cat(catOf(e.cat)); ctx.globalAlpha = i === focus ? 1 : 0.6;
