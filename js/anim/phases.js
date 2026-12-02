@@ -4,7 +4,7 @@ ANIM.phases = (ctx, api) => {
   const PH = [
     { from: 0, to: 0.42, color: "#5d636e", name: "PRE-DISASTER", tasks: ["SLOSH evacuation zones", "flood insurance", "building codes", "shelter & route plans", "buyout programs"] },
     { from: 0.42, to: 0.6, color: C.red, name: "DURING", tasks: ["evacuation orders", "risk communication", "traffic management", "emergency rescue"] },
-    { from: 0.6, to: 1, color: C.amber, name: "POST-DISASTER", tasks: ["housing reconstruction funds", "FEMA individual assistance", "SBA disaster loans", "power restoration", "debris removal"] },
+    { from: 0.6, to: 1, color: C.amber, name: "POST-DISASTER", tasks: ["Florida housing reconstruction funds", "FEMA individual assistance", "SBA disaster loans", "power restoration"] },
   ];
   // Illustrative interview clips; one per reason for staying.
   const VOICES = [

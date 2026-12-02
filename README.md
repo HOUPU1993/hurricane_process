@@ -16,10 +16,10 @@ js/anim/*.js        one animation per slide
 | Part  | Slides | Animation file(s)                                   |
 |-------|--------|-----------------------------------------------------|
 | Home  | –      | `hero.js`                                           |
-| Why   | 01–04  | `phases.js`, `order.js`, `model.js`, `vision.js`    |
-| How   | 05–06  | `graph.js` (framework), `stream.js`                 |
-| Where | 07     | `graph.js` (progress)                               |
-| What  | 08–10  | `graph.js` (future), `events.js`, `tools.js`        |
+| Why   | 01–03  | `phases.js`, `model.js`, `vision.js`                |
+| How   | 04–05  | `graph.js` (framework), `stream.js`                 |
+| Where | 06     | `graph.js` (progress)                               |
+| What  | 07–09  | `graph.js` (future), `events.js`, `tools.js`        |
 
 ## Editing
 
