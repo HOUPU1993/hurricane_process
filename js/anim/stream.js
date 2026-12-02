@@ -12,11 +12,11 @@ ANIM.stream = (ctx, api) => {
       items: [["Flooding", "+"], ["Power outage", "+"], ["House damage", "+"]] },
   ];
   const GEN = [
-    ["M1 Hurricane experience", "-", "past storms · false alarms · optimistic bias"],
-    ["M2 Property attachment", "±", "mortgage · insurance · building type"],
-    ["M3 Emotional attachment", "-", "tenure length · neighborhood cohesion"],
-    ["M5 Social influence", "+", "neighbors leaving · ties to safer areas"],
-    ["M6 Other constraints", "?", "traffic congestion"],
+    ["M1 Hurricane experience", C.teal, "past storms · false alarms · optimistic bias"],
+    ["M2 Property attachment", C.amber, "mortgage · insurance · building type"],
+    ["M3 Emotional attachment", C.violet, "tenure length · neighborhood cohesion"],
+    ["M5 Social influence", C.blue, "neighbors leaving · ties to safer areas"],
+    ["M6 Other constraints", "#c9ccd2", "traffic congestion"],
   ];
   // hypothesized competition: a pulls toward leaving (+), b toward staying (−), drawn in phase `at`
   const PULLS = [
@@ -59,8 +59,8 @@ ANIM.stream = (ctx, api) => {
         U.text(ctx, p.sub, cx + 14, colY + 38, { color: C.mute, size: 10.5 });
         p.items.forEach(([label, s], k) => {
           const y = colY + 66 + k * 26;
-          ctx.fillStyle = SIGN[s]; ctx.beginPath(); ctx.arc(cx + 20, y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
-          U.text(ctx, label, cx + 30, y, { color: s && i === 2 ? SIGN[s] : C.ink, size: 13.5, sans: true, weight: 400 });
+          ctx.fillStyle = C.mute; ctx.beginPath(); ctx.arc(cx + 20, y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
+          U.text(ctx, label, cx + 30, y, { color: C.ink, size: 13.5, sans: true, weight: 400 });
           const tw = ctx.measureText(label).width;
           pos[`${i}:${k}`] = [cx + 30 + tw + 8, y - 4];
         });
@@ -73,12 +73,12 @@ ANIM.stream = (ctx, api) => {
       U.text(ctx, "GENERAL · ACT IN EVERY PHASE", x0, gy - 12, { color: C.mute, size: 10.5 });
       ctx.globalAlpha = 1;
       GEN.forEach(([name, s, sub], k) => {
-        const y = gy + 14 + k * lh, col = SIGN[s];
+        const y = gy + 14 + k * lh, col = s;
         ctx.globalAlpha = 0.25 + gen * 0.75;
         U.text(ctx, name, x0, y + 4, { color: C.ink, size: 12.5, sans: true, weight: 600 });
         U.text(ctx, sub, x0, y + 18, { color: C.faint, size: 9.5 });
         const lx = x0 + w * 0.24;
-        ctx.strokeStyle = U.rgba(col.length === 7 ? col : "#8b919c", 0.35); ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.strokeStyle = U.rgba(col, 0.35); ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(x1, y); ctx.stroke();
         for (let j = 0; j < 14; j++) {
           const u = (t * 0.05 + j / 14 + k * 0.07) % 1;
           ctx.fillStyle = col; ctx.fillRect(U.lerp(lx, x1, u) - 1.5, y - 1.5, 3, 3);

@@ -17,7 +17,8 @@ ANIM.graph = (ctx, api) => {
     <g class="lg a"><path d="M22 14 L17 6 L11 2" stroke-width=".9"/><path d="M34 14 L33 5 L28 0" stroke-width=".9"/><path d="M50 14 L55 6 L60 1" stroke-width=".9"/></g>
     <g class="lg b"><path d="M22 14 L17 22 L11 28" stroke-width=".9"/><path d="M34 14 L33 23 L28 29" stroke-width=".9"/><path d="M50 14 L55 22 L60 29" stroke-width=".9"/></g>
   </g></svg>`;
-  const SIGN = { "+": C.green, "-": C.red, "±": C.amber, "?": C.faint, "": "#3a3f48" };
+  // one colour per mechanism branch (M1–M6)
+  const MCOL = [C.teal, C.amber, C.violet, C.red, C.blue, "#c9ccd2"];
 
   // ---------- flatten the tree ----------
   const nodes = [];
@@ -173,8 +174,8 @@ ANIM.graph = (ctx, api) => {
       for (const n of nodes) {
         const p = n.parent;
         const px = p ? p.x : cx, py = p ? p.y : cy;
-        const col = SIGN[n.sign] || "#3a3f48";
-        ctx.strokeStyle = U.rgba(col.startsWith("#") && col.length === 7 ? col : "#3a3f48", 0.12 + n.glow * 0.6);
+        const col = MCOL[n.mech];
+        ctx.strokeStyle = U.rgba(col, 0.12 + n.glow * 0.6);
         ctx.lineWidth = 0.8 + n.glow * 0.8;
         const rm = (Math.hypot(px - cx, py - cy) + Math.hypot(n.x - cx, n.y - cy)) / 2;
         ctx.beginPath(); ctx.moveTo(px, py);
@@ -191,7 +192,7 @@ ANIM.graph = (ctx, api) => {
 
       // nodes + labels
       for (const n of nodes) {
-        const col = SIGN[n.sign] || "#3a3f48", g = n.glow;
+        const col = MCOL[n.mech], g = n.glow;
         const r = n.depth === 0 ? 12 : 3 + g * 1.5;
         const st = mode === "framework" ? null : tested.has(n) ? "done" : progressing.has(n) ? "prog" : "todo";
         ctx.globalAlpha = 0.3 + g * 0.7;
@@ -223,17 +224,10 @@ ANIM.graph = (ctx, api) => {
       // active mechanism title
       const am = hover ? mechs[hover.mech] : FOCUS === null ? null : mechs[Math.min(step, mechs.length - 1)];
       if (am && mode === "framework") {
-        U.text(ctx, am.code, 8, 18, { color: SIGN[am.sign], size: 11 });
+        U.text(ctx, am.code, 8, 18, { color: MCOL[am.mech], size: 11 });
         U.text(ctx, am.label, 34, 18, { color: C.ink, size: 15, sans: true, weight: 600 });
       }
 
-      // legend
-      const items = [["+", "raises evacuation"], ["−", "lowers evacuation"], ["±", "mixed evidence"], ["?", "unclear"]];
-      items.forEach(([s, l], i) => {
-        const x = 8 + i * 150, y = h - 12;
-        ctx.fillStyle = SIGN[s === "−" ? "-" : s]; ctx.beginPath(); ctx.arc(x + 4, y - 3, 3.5, 0, Math.PI * 2); ctx.fill();
-        U.text(ctx, l, x + 12, y, { color: C.faint, size: 10 });
-      });
       if (mode !== "framework") U.text(ctx, "● tested   ◐ in progress   ○ to explore", w - 8, 18, { color: C.faint, size: 10, align: "right" });
       else U.text(ctx, "hover a node →", w - 8, 18, { color: C.faint, size: 10, align: "right" });
     },
