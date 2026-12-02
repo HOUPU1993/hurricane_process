@@ -41,13 +41,16 @@ ANIM.graph = (ctx, api) => {
     a0 += span;
   });
 
+  // path from the mechanism down to a node, plus everything under that node
+  const route = (mi, label) => { const n = find(mi, label), up = []; for (let p = n; p; p = p.parent) up.push(p); return [...up, ...subtree(n)]; };
+  const flat = mode === "progress";
   // ---------- focus per bullet ----------
   const FOCUS = {
     framework: mechs.map((m) => subtree(m)),
     progress: [
-      [...subtree(find(2, "Tenure length")), ...subtree(find(1, "Mortgage status"))],
-      subtree(find(3, "After: impacts at home")),
-      subtree(find(4, "Peer evacuation influence")),
+      [...route(2, "Tenure length"), ...route(1, "Active mortgage")],
+      route(3, "After: impacts at home"),
+      route(4, "Peer evacuation influence"),
     ],
     future: [subtree(mechs[0]).slice(1), subtree(mechs[5]).slice(1), subtree(find(4, "Interregional connections"))],
   }[mode];
@@ -122,7 +125,7 @@ ANIM.graph = (ctx, api) => {
   });
   const SHELL = [0.3, 0.56, 0.74, 0.88, 0.97];
   const dir = (az, la) => [Math.cos(la) * Math.cos(az), Math.sin(la), Math.cos(la) * Math.sin(az)];
-  nodes.forEach((n) => { n.u = dir(n.a, n.lat); n.rr = SHELL[Math.min(n.depth, SHELL.length - 1)]; });
+  nodes.forEach((n) => { n.u = dir(n.a, flat ? 0 : n.lat); n.rr = SHELL[Math.min(n.depth, SHELL.length - 1)]; });
 
   // ---------- nebula dust and gas in 3D ----------
   const RNG = U.rng(29);
@@ -187,6 +190,7 @@ ANIM.graph = (ctx, api) => {
       const P = (v, extra = 0) => {
         const ce = Math.cos(extra), se = Math.sin(extra);
         const vx = v[0] * ce - v[2] * se, vz = v[0] * se + v[2] * ce;
+        if (flat) return [cx + vx * S, cy + vz * S, 0, 1]; // top-down flat view
         const x1 = vx * cyw - vz * syw, z1 = vx * syw + vz * cyw;
         const y2 = v[1] * cp - z1 * sp, z2 = v[1] * sp + z1 * cp;
         const f = 3.4 / (3.4 + z2);
@@ -203,16 +207,17 @@ ANIM.graph = (ctx, api) => {
       if (best !== hover) { hover = best; hoverAt = t; }
       const hoverPath = new Set();
       if (hover) { for (let n = hover; n; n = n.parent) hoverPath.add(n); subtree(hover).forEach((n) => hoverPath.add(n)); }
-      nodes.forEach((n) => (n.glow = U.follow(n.glow, hover ? (hoverPath.has(n) ? 1 : 0.15) : focus.has(n) ? 1 : 0.15, dt, 0.25)));
+      nodes.forEach((n) => (n.glow = U.follow(n.glow, hover ? (hoverPath.has(n) ? 1 : 0.15) : focus.has(n) ? 1 : flat ? 0.1 : 0.15, dt, 0.25)));
       if (panel) {
         if (hover && t - hoverAt > 0.15) panel.show(citesOf(hover), hover.label);
         else if (!hover) { const m = mechs[Math.min(step, mechs.length - 1)]; panel.show(citesOf(m), `${m.code} ${m.label}`); }
       }
       const depthA = (d) => 0.25 + 0.75 * (1 - d);
 
-      // wire sphere: equator and two meridians
-      ctx.strokeStyle = "rgba(139,145,156,0.10)"; ctx.lineWidth = 1;
-      [[0, 1, 0], [1, 0, 0], [0, 0, 1]].forEach((ax, k) => {
+      // wire sphere: equator and two meridians (flat view: one ring)
+      if (flat) { ctx.strokeStyle = "rgba(139,145,156,0.12)"; ctx.beginPath(); ctx.arc(cx, cy, S, 0, Math.PI * 2); ctx.stroke(); }
+      else { ctx.strokeStyle = "rgba(139,145,156,0.10)"; ctx.lineWidth = 1; }
+      if (!flat) [[0, 1, 0], [1, 0, 0], [0, 0, 1]].forEach((ax, k) => {
         ctx.beginPath();
         for (let i = 0; i <= 72; i++) {
           const a = (i / 72) * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a);
@@ -239,7 +244,7 @@ ANIM.graph = (ctx, api) => {
         ctx.fillStyle = U.rgba(MCOL[d.mi], a);
         const s2 = d.s * q[3]; ctx.fillRect(q[0] - s2 / 2, q[1] - s2 / 2, s2, s2);
       }
-      for (const d of halo) {
+      if (!flat) for (const d of halo) {
         const q = P(d.p, t * 0.03), a = d.al * depthA(q[2]) * (0.6 + 0.4 * Math.sin(t + d.tw));
         ctx.fillStyle = `rgba(230,232,236,${a.toFixed(3)})`;
         ctx.fillRect(q[0] - d.s / 2, q[1] - d.s / 2, d.s, d.s);
@@ -262,6 +267,7 @@ ANIM.graph = (ctx, api) => {
 
       // nodes, far to near
       let centreDone = false;
+      const labels = [];
       for (const n of sorted) {
         if (!centreDone && n.dep < 0.5) {
           centreDone = true;
@@ -272,7 +278,7 @@ ANIM.graph = (ctx, api) => {
         }
         const col = MCOL[n.mech], g = n.glow, da = depthA(n.dep);
         const r = (n.depth === 0 ? 12 : [0, 6, 4.5, 3.4, 2.8][Math.min(n.depth, 4)] + g * 1) * n.f;
-        const st = mode === "framework" ? null : tested.has(n) ? "done" : progressing.has(n) ? "prog" : "todo";
+        const st = mode !== "future" ? null : tested.has(n) ? "done" : progressing.has(n) ? "prog" : "todo";
         ctx.globalAlpha = (0.3 + g * 0.7) * da;
         if (n.depth === 0) { ctx.fillStyle = "#000"; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
         else if (st === "todo") { ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
@@ -293,14 +299,31 @@ ANIM.graph = (ctx, api) => {
             { size: 10.5, sans: false, weight: 400, color: U.mix("#555b66", "#b4b8bf", k) },
             { size: 9.5, sans: false, weight: 400, color: U.mix("#3a3f48", "#8b919c", k) }][lvl];
           if (n === hover) style.color = C.ink;
-          ctx.globalAlpha = Math.max(0.4, da);
           ctx.font = style.sans ? U.sans(style.size, style.weight) : U.font(style.size, style.weight);
-          const tw = ctx.measureText(n.label).width, lx = n.x + (left ? -9 : 9);
-          if (n.kids.length) { ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(left ? lx - tw - 3 : lx - 3, n.y - style.size * 0.7, tw + 6, style.size * 1.4); }
-          U.text(ctx, n.label, lx, n.y, { ...style, align: left ? "right" : "left", base: "middle" });
-          ctx.globalAlpha = 1;
+          const tw = ctx.measureText(n.label).width, above = flat && n.kids.length, lx = above ? n.x : n.x + (left ? -9 : 9), ly = above ? n.y - 12 : n.y;
+          const al = above ? "center" : left ? "right" : "left", bx = al === "center" ? lx - tw / 2 : al === "right" ? lx - tw : lx;
+          labels.push({ n, style, lx, ly, al, bx, tw, hgt: style.size * 1.35, alpha: Math.max(0.4, da) });
         }
       }
+
+      // labels: higher levels first, nudged vertically until they do not overlap earlier ones
+      labels.sort((p, q) => p.n.depth - q.n.depth);
+      const placed = [];
+      for (const L of labels) {
+        let dy = 0;
+        for (let k = 0; k < 12; k++) {
+          const y = L.ly + dy, hit = placed.some((r) => L.bx < r.x + r.w + 4 && L.bx + L.tw + 4 > r.x && y - L.hgt / 2 < r.y + r.h && y + L.hgt / 2 > r.y);
+          if (!hit) break;
+          dy = (k % 2 ? -1 : 1) * Math.ceil((k + 1) / 2) * (L.hgt * 0.9);
+        }
+        const y = L.ly + dy;
+        placed.push({ x: L.bx, y: y - L.hgt / 2, w: L.tw, h: L.hgt });
+        ctx.globalAlpha = L.alpha;
+        if (dy) { ctx.strokeStyle = U.rgba(MCOL[L.n.mech], 0.35); ctx.beginPath(); ctx.moveTo(L.n.x, L.n.y); ctx.lineTo(L.al === "right" ? L.bx + L.tw : L.al === "left" ? L.bx : L.lx, y); ctx.stroke(); }
+        if (L.n.kids.length) { ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(L.bx - 3, y - L.style.size * 0.7, L.tw + 6, L.style.size * 1.4); }
+        U.text(ctx, L.n.label, L.lx, y, { ...L.style, align: L.al, base: "middle" });
+      }
+      ctx.globalAlpha = 1;
 
       // active mechanism title + hints
       const am = hover ? mechs[hover.mech] : mechs[Math.min(step, mechs.length - 1)];
@@ -308,8 +331,8 @@ ANIM.graph = (ctx, api) => {
         U.text(ctx, am.code, 8, 18, { color: MCOL[am.mech], size: 11 });
         U.text(ctx, am.label, 34, 18, { color: C.ink, size: 15, sans: true, weight: 600 });
       }
-      if (mode !== "framework") U.text(ctx, "● tested   ◐ in progress   ○ to explore", w - 8, 18, { color: C.faint, size: 10, align: "right" });
-      else U.text(ctx, "drag to turn · hover a node", w - 8, 18, { color: C.faint, size: 10, align: "right" });
+      if (mode === "future") U.text(ctx, "● tested   ◐ in progress   ○ to explore", w - 8, 18, { color: C.faint, size: 10, align: "right" });
+      else if (!flat) U.text(ctx, "drag to turn · hover a node", w - 8, 18, { color: C.faint, size: 10, align: "right" });
     },
   };
 };
