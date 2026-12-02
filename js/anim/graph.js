@@ -8,15 +8,6 @@ ANIM.graph = (ctx, api) => {
   const F = window.FRAMEWORK;
   const mode = api.data.mode || "framework";
   const ROW = 24;
-  // Stick insect: long segmented body, six jointed legs and antennae (legs swing via CSS).
-  const BUG = `<svg viewBox="0 0 86 30" width="86" height="30"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2 9 Q8 4 13 12M2 21 Q8 26 13 16" stroke-width=".8"/>
-    <path d="M12 14 L20 14 M21.5 14 L36 14 M37.5 14 L56 14 M57.5 14 L80 14" stroke-width="1.6"/>
-    <circle cx="12" cy="14" r="1.8" fill="currentColor" stroke="none"/>
-    <path d="M78 14 L85 12" stroke-width="1"/>
-    <g class="lg a"><path d="M22 14 L17 6 L11 2" stroke-width=".9"/><path d="M34 14 L33 5 L28 0" stroke-width=".9"/><path d="M50 14 L55 6 L60 1" stroke-width=".9"/></g>
-    <g class="lg b"><path d="M22 14 L17 22 L11 28" stroke-width=".9"/><path d="M34 14 L33 23 L28 29" stroke-width=".9"/><path d="M50 14 L55 22 L60 29" stroke-width=".9"/></g>
-  </g></svg>`;
   // one colour per mechanism branch (M1–M6)
   const MCOL = [C.teal, C.amber, C.violet, C.red, C.blue, "#c9ccd2"];
 
@@ -73,65 +64,42 @@ ANIM.graph = (ctx, api) => {
     requestAnimationFrame(() => dispatchEvent(new Event("resize")));
     const box = document.createElement("div");
     box.className = "lit";
-    box.innerHTML = `<div class="lit-head"><span>LITERATURE · ${F.refs.length}</span><span class="lit-status"></span></div><div class="lit-list"><div class="lit-bug">${BUG}</div></div>`;
+    box.innerHTML = `<div class="lit-head"><span>LITERATURE · ${F.refs.length}</span><span class="lit-status"></span></div><div class="lit-list"><div class="lit-scan"><svg viewBox="0 0 20 20" width="16" height="16"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="10" cy="11" r="3.2" fill="currentColor"/><circle cx="10" cy="6.6" r="1.8" fill="currentColor"/><path d="M7 9.5 3 7M7 11 2.5 11M7 12.5 3 15.5M13 9.5 17 7M13 11 17.5 11M13 12.5 17 15.5"/></g></svg></div></div>`;
     stage.append(box);
-    const list = box.querySelector(".lit-list"), bug = box.querySelector(".lit-bug"), status = box.querySelector(".lit-status");
+    const list = box.querySelector(".lit-list"), scan = box.querySelector(".lit-scan"), status = box.querySelector(".lit-status");
     const rows = F.refs.map((r, i) => {
       const el = document.createElement("div");
       el.className = "lit-row";
-      el.innerHTML = `<b class="sg"></b><span class="lb">${r.label}</span>`;
+      el.innerHTML = `<span class="lb">${r.label}</span>`;
       el.title = r.title;
       el.style.top = `${i * ROW}px`;
       list.append(el);
       return { r, el };
     });
-    let order = [...rows], key = null, run = 0;
-    const place = () => order.forEach((x, i) => (x.el.style.top = `${i * ROW}px`));
-    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-    const moveBug = (y, ms, carrying) => {
-      bug.style.transition = `top ${ms}ms cubic-bezier(.4,0,.2,1)`;
-      bug.style.top = `${y}px`;
-      bug.classList.toggle("carry", !!carrying);
-      return wait(ms);
-    };
-    const signOf = (s) => (s === "" ? "·" : s.split("").map((c) => (c === "0" ? "n.s." : c)).join("/"));
+    let timer = 0, key = null;
     return {
-      async show(target, title) {
+      show(target, title) {
         const k = target ? Object.keys(target).sort().join("|") + title : "";
         if (k === key) return;
         key = k;
-        const me = ++run;
-        // reset to the alphabetical list
-        order = [...rows];
-        rows.forEach((x) => { x.el.classList.remove("hit", "dim", "grab"); x.el.querySelector(".sg").textContent = ""; });
-        place();
+        clearTimeout(timer);
         const hits = rows.filter((x) => target && x.r.key in target);
-        bug.classList.add("on");
-        bug.classList.remove("carry");
         status.textContent = `crawling “${title}”…`;
-        await moveBug(0, 120);
-        for (let i = 0; i < hits.length; i++) {
-          if (me !== run) return;
-          const x = hits[i];
-          await moveBug(order.indexOf(x) * ROW, 160 + order.indexOf(x) * 6);
-          if (me !== run) return;
-          // grab: mark the paper, then carry it up to slot i
-          const s = target[x.r.key], sg = x.el.querySelector(".sg");
-          sg.textContent = signOf(s);
-          sg.dataset.s = s.length === 1 ? s : s ? "mix" : "";
-          x.el.classList.add("hit", "grab");
-          order.splice(order.indexOf(x), 1);
-          order.splice(i, 0, x);
-          place();
-          await moveBug(i * ROW, 300, true);
-          x.el.classList.remove("grab");
-          status.textContent = `${i + 1} of ${hits.length} found · ${title}`;
-        }
-        if (me !== run) return;
-        rows.forEach((x) => x.el.classList.toggle("dim", !hits.includes(x)));
-        await moveBug(hits.length * ROW, 200);
-        bug.classList.remove("on");
-        status.textContent = `${hits.length} of ${rows.length} papers · ${title}`;
+        scan.style.transition = "none"; scan.style.top = "0px"; scan.style.opacity = 1;
+        requestAnimationFrame(() => {
+          scan.style.transition = "top .5s linear";
+          scan.style.top = `${Math.min(list.clientHeight - 20, rows.length * ROW)}px`;
+        });
+        timer = setTimeout(() => {
+          scan.style.opacity = 0;
+          const order = [...hits, ...rows.filter((x) => !hits.includes(x))];
+          order.forEach((x, i) => {
+            x.el.style.top = `${i * ROW}px`;
+            x.el.classList.toggle("hit", hits.includes(x));
+            x.el.classList.toggle("dim", !hits.includes(x));
+          });
+          status.textContent = `${hits.length} of ${rows.length} papers · ${title}`;
+        }, 520);
       },
     };
   }
