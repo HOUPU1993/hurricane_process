@@ -91,11 +91,9 @@
     if (e.metaKey || e.ctrlKey || e.altKey || !document.getElementById("modal").hidden) return;
     if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); move(1); }
     if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); move(-1); }
-    if (e.key === "n" || e.key === "N") document.body.classList.toggle("notes");
     if (e.key === "h" || e.key === "H") go("home");
     if (/^[1-4]$/.test(e.key)) go(PARTS[+e.key]);
   });
-  document.getElementById("notesBtn").addEventListener("click", () => document.body.classList.toggle("notes"));
   addEventListener("hashchange", route);
 
   // ---------- typewriter on the home title ----------

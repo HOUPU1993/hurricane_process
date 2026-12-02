@@ -337,7 +337,6 @@ ANIM.graph = (ctx, api) => {
         U.text(ctx, am.label, 34, 18, { color: C.ink, size: 15, sans: true, weight: 600 });
       }
       if (mode === "future") U.text(ctx, "● tested   ◐ in progress   ○ to explore", w - 8, 18, { color: C.faint, size: 10, align: "right" });
-      else if (!flat) U.text(ctx, "drag to turn · hover a node", w - 8, 18, { color: C.faint, size: 10, align: "right" });
     },
   };
 };
