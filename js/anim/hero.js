@@ -39,13 +39,20 @@ ANIM.hero = (ctx, api) => {
   const log = [];
   const proj = new Float32Array(pts.length * 3);
 
+  // Illustrative logit coefficients (beta, SE) per motivation, same order as M.
+  const COEF = [[0.48, 0.07], [0.31, 0.06], [0.52, 0.09], [0.27, 0.08], [0.39, 0.1], [0.22, 0.07],
+    [-0.18, 0.06], [-0.12, 0.07], [-0.25, 0.05], [-0.21, 0.08], [-0.09, 0.06], [-0.15, 0.09]];
+  const erfc = (x) => { const t = 1 / (1 + 0.3275911 * x); return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x); };
+  const pval = (b, se) => erfc(Math.abs(b / se) / Math.SQRT2);
+  const fmtP = (p) => (p < 0.001 ? "<0.001 ***" : `${p.toFixed(3)} ${p < 0.01 ? "**" : p < 0.05 ? "*" : ""}`);
+
   function pick(i) {
     if (i === active) return;
     active = i;
-    const m = M[i];
-    score = (score + m.side * 0.55) * 0.85;
-    const p = 1 / (1 + Math.exp(-3 * score));
-    log.push({ s: `> weigh("${m.label}")  Δ ${m.side > 0 ? "+" : "−"}0.55  P(leave)=${p.toFixed(2)}`, c: m.side > 0 ? m.color : C.mute, t: 0 });
+    const m = M[i], [b, se] = COEF[i];
+    score = score * 0.8 + b * 1.6;
+    const sign = b >= 0 ? "+" : "−";
+    log.push({ s: `${m.label.padEnd(18)} ${(sign + Math.abs(b).toFixed(2)).padEnd(8)}${se.toFixed(2).padEnd(7)}${fmtP(pval(b, se))}`, c: b > 0 ? m.color : C.mute, t: 0 });
     if (log.length > 4) log.shift();
   }
 
@@ -135,7 +142,8 @@ ANIM.hero = (ctx, api) => {
         U.text(ctx, l.s.slice(0, chars), 8, h - 12 - (log.length - 1 - i) * 15, { color: l.c, size: 10.5 });
       });
       ctx.globalAlpha = 1;
-      U.text(ctx, `n=${pts.length.toLocaleString()} pts · yaw ${((yaw * 180) / Math.PI).toFixed(1)}° · hover a label`, 8, 16, { color: C.faint, size: 10.5 });
+      U.text(ctx, "logit P(leave) · illustrative coefficients · hover a label", 8, 16, { color: C.faint, size: 10.5 });
+      U.text(ctx, "motivation".padEnd(18) + " " + "β".padEnd(8) + "SE".padEnd(7) + "p", 8, h - 12 - 4 * 15, { color: C.faint, size: 10.5 });
 
       // crosshair
       if (mouse.in) {

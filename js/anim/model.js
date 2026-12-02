@@ -1,5 +1,5 @@
-// 03 · A tiny decision network. H, E, V explain the aggregate rate well but miss
-// individual choices; adding motivation (M) closes much of the gap. Illustrative numbers.
+// 03 · A tiny explanatory model. H, E, V explain the aggregate rate well but miss
+// individual choices; adding motivation (M) explains much more. Illustrative numbers.
 ANIM.model = (ctx, api) => {
   const R = U.rng(8);
   const N = 24;
@@ -58,7 +58,7 @@ ANIM.model = (ctx, api) => {
       if (bars > 0.02) {
         ctx.globalAlpha = bars;
         U.text(ctx, "EVACUATION RATE", rx, h * 0.16, { color: C.faint, size: 10 });
-        [["predicted", 0.58, C.blue], ["observed", 0.55, C.ink]].forEach(([l, v, c], i) => {
+        [["explained", 0.58, C.blue], ["observed", 0.55, C.ink]].forEach(([l, v, c], i) => {
           const y = h * 0.2 + i * 22;
           ctx.fillStyle = "#15171b"; ctx.fillRect(rx + 74, y, rw - 74, 8);
           ctx.fillStyle = c; ctx.fillRect(rx + 74, y, (rw - 74) * v * bars, 8);
@@ -74,7 +74,7 @@ ANIM.model = (ctx, api) => {
         U.text(ctx, "INDIVIDUAL HOUSEHOLDS", rx, h * 0.5, { color: C.faint, size: 10 });
         const gap = (rw - 74) / N;
         const pred = base.map((b, i) => (flip > i / N ? withM[i] : b));
-        [["predicted", pred], ["observed", observed]].forEach(([l, arr], r) => {
+        [["explained", pred], ["observed", observed]].forEach(([l, arr], r) => {
           const y = h * 0.56 + r * 30;
           U.text(ctx, l, rx, y + 4, { color: C.mute, size: 10.5 });
           arr.forEach((v, i) => {
@@ -85,7 +85,7 @@ ANIM.model = (ctx, api) => {
         });
         const a = acc(pred);
         U.text(ctx, `${a}%`, rx, h * 0.78, { color: a > 75 ? C.amber : C.ink, size: 30, sans: true, weight: 600 });
-        U.text(ctx, "households predicted correctly", rx + 74, h * 0.78 - 4, { color: C.faint, size: 10.5 });
+        U.text(ctx, "of household choices explained", rx + 74, h * 0.78 - 4, { color: C.faint, size: 10.5 });
         U.text(ctx, "● leave   ● stay   ○ mismatch · illustrative", rx, h * 0.85, { color: C.faint, size: 9.5 });
         ctx.globalAlpha = 1;
       }
