@@ -109,6 +109,43 @@ ANIM.graph = (ctx, api) => {
     return out;
   };
 
+  // keep the base layout so the whole tree can rotate
+  nodes.forEach((n) => (n.a0 = n.a));
+  mechs.forEach((m) => { m.f0 = m.from; m.t0 = m.to; });
+
+  // nebula: particles in spiral arms along each mechanism's sector plus clouds around its nodes
+  const RNG = U.rng(29);
+  const gauss = () => (RNG() + RNG() + RNG() - 1.5) / 1.5;
+  const dust = [];
+  mechs.forEach((m, mi) => {
+    const span = m.t0 - m.f0;
+    for (let i = 0; i < 340 + span * 170; i++) {
+      const r = Math.pow(RNG(), 0.6);
+      dust.push({ mi, r, a: m.f0 + RNG() * span + r * 0.45, s: 0.6 + RNG() * 1.4, al: 0.15 + RNG() * 0.45, tw: RNG() * 6.28 });
+    }
+  });
+  nodes.forEach((n) => {
+    if (!n.depth) return;
+    for (let i = 0; i < 18; i++) dust.push({ mi: n.mech, node: n, dx: gauss() * 9, dy: gauss() * 9, s: 0.5 + RNG(), al: 0.1 + RNG() * 0.3, tw: RNG() * 6.28 });
+  });
+  // soft glow sprites per mechanism colour (for gas clouds)
+  const sprite = MCOL.map((c) => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+    const g = cv.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, U.rgba(c, 1)); gr.addColorStop(0.4, U.rgba(c, 0.35)); gr.addColorStop(1, U.rgba(c, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return cv;
+  });
+  const gas = [];
+  mechs.forEach((m, mi) => {
+    const span = m.t0 - m.f0;
+    for (let i = 0; i < 36 + span * 22; i++) {
+      const r = 0.15 + Math.pow(RNG(), 0.8) * 0.85;
+      gas.push({ mi, r, a: m.f0 + RNG() * span + r * 0.45, size: 40 + RNG() * 80, al: 0.03 + RNG() * 0.05, tw: RNG() * 6.28 });
+    }
+  });
+  let rot = 0, spin = 0.035;
+
   let hover = null, hoverAt = 0;
   return {
     draw(t, dt) {
@@ -116,7 +153,41 @@ ANIM.graph = (ctx, api) => {
       const cx = w * 0.5, cy = h * 0.5, S = Math.min(w, h) * 0.37;
       const R = [0, S * 0.24, S * 0.48, S * 0.66, S * 0.8, S * 0.9];
       const focus = new Set(FOCUS[Math.min(step, FOCUS.length - 1)] || []);
+      // slow rotation; it stops while the pointer is on the canvas so nodes are easy to hover
+      spin = U.follow(spin, mouse.in ? 0 : 0.035, dt, 0.6);
+      rot += spin * dt;
+      nodes.forEach((n) => (n.a = n.a0 + rot));
+      mechs.forEach((m) => { m.from = m.f0 + rot; m.to = m.t0 + rot; });
       nodes.forEach((n) => { n.x = cx + Math.cos(n.a) * R[n.depth + 1]; n.y = cy + Math.sin(n.a) * R[n.depth + 1]; });
+
+      // nebula layer (additive)
+      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R[5]);
+      core.addColorStop(0, "rgba(230,232,236,0.10)"); core.addColorStop(0.35, "rgba(155,123,255,0.035)"); core.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, R[5], 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      for (const g of gas) {
+        const ang = g.a + rot + t * 0.015 * (1.2 - g.r);
+        const rr = R[1] * 0.5 + g.r * (R[5] - R[1] * 0.5);
+        const sz = g.size * (S / 260);
+        ctx.globalAlpha = g.al * (0.5 + mechs[g.mi].glow * 1.2) * (0.8 + 0.2 * Math.sin(t * 0.7 + g.tw));
+        ctx.drawImage(sprite[g.mi], cx + Math.cos(ang) * rr - sz / 2, cy + Math.sin(ang) * rr - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+      for (const d of dust) {
+        const lit = mechs[d.mi].glow;
+        let x, y;
+        if (d.node) { x = d.node.x + d.dx; y = d.node.y + d.dy; }
+        else {
+          // differential rotation: inner dust turns faster than the tree, outer dust slower
+          const ang = d.a + rot + t * 0.02 * (1.2 - d.r);
+          const rr = R[1] * 0.6 + d.r * (R[5] - R[1] * 0.6);
+          x = cx + Math.cos(ang) * rr; y = cy + Math.sin(ang) * rr;
+        }
+        const a = d.al * (0.45 + lit * 0.8) * (0.6 + 0.4 * Math.sin(t * 1.3 + d.tw));
+        ctx.fillStyle = U.rgba(MCOL[d.mi], a);
+        ctx.fillRect(x - d.s / 2, y - d.s / 2, d.s, d.s);
+      }
+      ctx.globalCompositeOperation = "source-over";
 
       // hover
       let best = null, bd = 14 * 14;
