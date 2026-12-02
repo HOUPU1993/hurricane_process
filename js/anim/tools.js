@@ -159,7 +159,7 @@ ANIM.tools = (ctx, api) => {
   </div></div>`;
 
   // =====================================================================
-  // 2 · PROFESSIONALS (laptop): CBG rates · vulnerability · mechanisms · data
+  // 2 · PROFESSIONALS (desktop): CBG rates · vulnerability · mechanisms · data
   // =====================================================================
   const RSTORMS = ["Ian", "Milton", "Helene", "Ida", "Beryl"].filter(EV);
   const mechRows = (FW ? FW.mechs : []).map((m, j) => {
@@ -170,7 +170,7 @@ ANIM.tools = (ctx, api) => {
     return `<div class="mr"><span><b>${m.code}</b> ${m.short}</span><em class="dir">${dir}</em><div class="strip">${strip}</div><small>${n.size} papers</small></div>`;
   }).join("");
   const laptop = `
-  <div class="dv laptop"><div class="lid"><div class="desk">
+  <div class="dv laptop"><div class="mscr"><div class="desk">
     <div class="side">
       <div class="brand">Evac<b>Insight</b></div>
       <a>Evacuation rates</a><a>Vulnerability map</a><a>Mechanisms</a><a>Data & insights</a>
@@ -207,7 +207,7 @@ ANIM.tools = (ctx, api) => {
         <div class="bbtn"><button class="pri">Download CSV</button><button class="sec">API access</button><button class="sec">Cite</button></div>
       </div>
     </div>
-  </div></div><div class="base"></div></div>`;
+  </div></div><div class="stand"></div></div>`;
 
   // =====================================================================
   // 3 · DISASTER MANAGERS (desktop): policy evaluation · simulator · shelters · live · alerts
@@ -295,6 +295,7 @@ ANIM.tools = (ctx, api) => {
   stage.append(box);
   const slots = [...box.querySelectorAll(".dslot")];
   const [, P0, P1, P2] = slots;
+  let panelsClick;
   const $ = (el, q) => el.querySelector(q), $$ = (el, q) => [...el.querySelectorAll(q)];
 
   // ---------------- interaction state ----------------
@@ -328,11 +329,56 @@ ANIM.tools = (ctx, api) => {
   tg2.forEach((b, k) => b.addEventListener("click", () => { user(2); tgOn.has(k) ? tgOn.delete(k) : tgOn.add(k); }));
   ch2.forEach((b, k) => b.addEventListener("click", () => { user(2); chOn.has(k) ? chOn.delete(k) : chOn.add(k); }));
 
+  panelsClick = () => panels.forEach((p, d) => $$(p, ".fi").forEach((f) => f.addEventListener("click", () => {
+    user(d, +f.dataset.v);
+    if (d === 0) { S[0].sub = +f.dataset.s; S[0].subAt = now; }
+  })));
   function fit() {
-    const W = stage.clientWidth, H = stage.clientHeight;
-    slots.forEach((s) => { const d = s.firstElementChild; s.style.transform = `translate(-50%,-50%) scale(${Math.min(1.05, (W * 0.98) / d.offsetWidth, (H * 0.94) / d.offsetHeight)})`; });
+    const W = stage.clientWidth, H = stage.clientHeight, PW = 260;
+    const open = hov && last > 0;
+    slots.forEach((s, i) => {
+      const d = s.firstElementChild, aw = open && i > 0 ? W - PW - 28 : W;
+      const sc = Math.min(1.05, (aw * 0.98) / d.offsetWidth, (H * 0.94) / d.offsetHeight), dx = (aw - W) / 2;
+      s.style.transform = `translate(calc(-50% + ${dx}px),-50%) scale(${sc})`;
+    });
+    panels.forEach((p, k) => p.classList.toggle("on", open && k === last - 1));
   }
   addEventListener("resize", fit);
+  // ---------------- feature panels: can-do + cannot-do from the table, linked to the demo views ----------------
+  // [label, view, sub (phone only) | -1, existing product that already has it or ""]
+  const FEAT = [
+    { c: "#ff9f0a", base: "FEMA App", groups: [
+      ["Before", [["Hurricane basics", 0, 0], ["Preparedness checklists", 0, 0, "FEMA App"], ["Risk at my address", 0, 0], ["Shelter rules · pets, visits, facilities, process", 0, 1], ["Shelter matched to my family", 0, 1], ["Neighbors for carpool & mutual aid", 0, 2]]],
+      ["During", [["Weather alerts & warnings", 1, 0, "FEMA App"], ["Open shelters nearby", 1, 0, "FEMA App"], ["Route to shelter", 1, 0], ["Shelter booking", 1, 0], ["Coordinated evacuation · carpool, county bus", 1, 1], ["Phone-call alerts", 1, 1], ["Emergency help if staying", 1, 2]]],
+      ["After", [["Is it safe to return?", 2, 0], ["Damage to my home", 2, 1], ["Disaster assistance", 2, 2, "FEMA App"], ["Rebuilding funds", 2, 2]]],
+    ] },
+    { c: "#9b7bff", base: "FLEE 2.0", groups: [
+      ["Evacuation rates", [["Observed rate for every block group · 17 storms", 0], ["Spatial pattern of evacuation", 0, -1, "FLEE 2.0"], ["Benchmarks to validate models", 0, -1, "FLEE 2.0"]]],
+      ["Vulnerability", [["Who is likely to stay", 1], ["Motivation that keeps them", 1]]],
+      ["Mechanisms", [["Direction & consistency across storms", 2], ["Evidence from the literature", 2]]],
+      ["Data", [["What-if questions on the panel", 3, -1, "FLEE 2.0"], ["Open block-group data & API", 3]]],
+    ] },
+    { c: "#2fb7a6", base: "HURREVAC", groups: [
+      ["Plan", [["Policy evaluation · past orders, buses, resources", 0]]],
+      ["Decide", [["NHC forecast & storm surge", 1, -1, "HURREVAC"], ["When to order · clearance time", 1, -1, "HURREVAC"], ["Scenario simulation · order type, timing, zones, buses", 1], ["Predicted evacuation from motivation & demographics", 1], ["Training & exercise mode", 1, -1, "HURREVAC"]]],
+      ["Respond", [["Shelter arrivals from registrations", 2], ["Resources to prepare", 2], ["Live tracking · who has left", 3], ["Public alerts to the app", 4]]],
+    ] },
+  ];
+  const panels = FEAT.map((F, d) => {
+    const el = document.createElement("div");
+    el.className = "feat";
+    el.style.setProperty("--c", F.c);
+    el.innerHTML = `<div class="fh"><b>Features</b><span><i class="nw"></i>new <i class="ex"></i>also in ${F.base}</span></div>` +
+      F.groups.map(([g, items]) => `<div class="fg2"><em>${g}</em>${items.map(([n, v, sub = -1, ex = ""]) => `<div class="fi${ex ? " ex" : ""}" data-v="${v}" data-s="${sub}"><i></i><span>${n}</span></div>`).join("")}</div>`).join("");
+    stage.append(el);
+    return el;
+  });
+  let hov = false, hovT = 0;
+  const setHov = (h) => { clearTimeout(hovT); if (h === hov) return; hov = h; fit(); };
+  panelsClick();
+  stage.addEventListener("mouseenter", () => setHov(true));
+  stage.addEventListener("mouseleave", () => { hovT = setTimeout(() => setHov(false), 250); });
+
 
   // modelled block-group response to a policy scenario
   function simRate(c, i) {
@@ -360,6 +406,7 @@ ANIM.tools = (ctx, api) => {
         return;
       }
       const s = S[step], auto = t > s.hold, age = t - s.at;
+      $$(panels[step], ".fi").forEach((f) => f.classList.toggle("cur", +f.dataset.v === s.v && (step !== 0 || +f.dataset.s === s.sub)));
 
       // ---------- phone: 3 phases × 3 sub-screens ----------
       if (step === 0) {

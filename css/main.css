@@ -443,3 +443,17 @@ body.notes .sub.on .note{display:block}
 .psub .ans.amber b{font-size:28px}
 .stage .dslot canvas{position:static;inset:auto}.stage .pmap{width:470px;height:380px}.stage .m1{width:400px;height:420px}.stage .m3{width:400px;height:430px}
 .ops .fr{padding:6px 0}.ops .msg{color:#111827}.lcol .prog{max-width:440px}.otab b{padding:6px 9px}
+/* 08 feature panels */
+.dslot{transition:opacity .5s,transform .55s cubic-bezier(.2,.8,.2,1)}
+.feat{position:absolute;right:0;top:50%;width:260px;transform:translate(16px,-50%);opacity:0;pointer-events:none;transition:opacity .4s,transform .5s;font:13px/1.4 var(--sans);color:var(--ink);z-index:2}
+.feat.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+.fh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.fh b{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.fh span{font-size:11px;color:var(--faint);display:flex;align-items:center;gap:5px}
+.fh i{width:7px;height:7px;border-radius:50%;display:inline-block}.fh i.nw{background:var(--c)}.fh i.ex{border:1px solid var(--faint);margin-left:6px}
+.fg2{padding:6px 0}.fg2>em{display:block;font:11px var(--mono);font-style:normal;color:var(--c);letter-spacing:.06em;margin-bottom:3px}
+.fi{display:flex;gap:9px;align-items:center;padding:4px 8px;margin:0 -8px;border-radius:7px;cursor:pointer;color:#c9ccd2;transition:background .25s,color .25s}
+.fi i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.fi.ex{color:var(--mute)}.fi.ex i{background:none;border:1px solid var(--faint)}
+.fi:hover{background:#121418}
+.fi.cur{background:#16181c;color:#fff}.fi.cur i{box-shadow:0 0 0 3px rgba(255,255,255,.08)}
