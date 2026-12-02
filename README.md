@@ -1,39 +1,33 @@
 # Hurricane evacuation research: presentation site
 
-Single-page site in the visual style of [Anatomy](https://github.com/HOUPU1993/anatomy): monochrome, isometric figures inside framed plates. Ready for GitHub Pages.
+Static single-page site (plain HTML, CSS and JavaScript, no build step). Open `index.html` directly or publish with GitHub Pages.
 
 ## Structure
 
 ```
-index.html            page content (edit text directly)
-assets/iso.css        Anatomy design tokens (dark + light)
-assets/site.css       page layout
-assets/site.js        theme, speaker notes, section keys, figure tours
-figures/lib.mjs       shared figure helpers
-figures/fig-*.mjs     one file per figure
-kit/iso-kit.mjs       Anatomy drawing kit (MIT, see kit/LICENSE-anatomy)
-build.mjs             rebuilds figures into index.html
+index.html          all text: Home + Why / How / Where / What
+css/main.css        layout and colours
+js/core.js          router, steps, keyboard, animation loop
+js/lib.js           palette and drawing helpers
+js/data/geo.js      Florida base map + Hurricane Ian best track
+js/anim/*.js        one animation per slide
 ```
+
+| Part  | Slides | Animation file(s)                                   |
+|-------|--------|-----------------------------------------------------|
+| Home  | –      | `hero.js`                                           |
+| Why   | 01–04  | `phases.js`, `order.js`, `model.js`, `vision.js`    |
+| How   | 05–06  | `graph.js` (framework), `stream.js`                 |
+| Where | 07     | `graph.js` (progress)                               |
+| What  | 08–10  | `graph.js` (future), `events.js`, `tools.js`        |
 
 ## Editing
 
-- **Text:** edit `index.html`. Each section is marked `<!-- ===== NN NAME -->`.
-- **Figures:** edit `figures/fig-<name>.mjs`, then run `node build.mjs` (Node 20+, no dependencies). The build only replaces content between `<!-- fig:<name> -->` and `<!-- /fig:<name> -->`.
-- **New figure:** create `figures/fig-foo.mjs` exporting a default `build()` function, add `<!-- fig:foo --><!-- /fig:foo -->` to `index.html`, and run the build.
-- **Speaker notes:** `<aside class="note">` blocks are hidden; press **N** to show them.
-- **Draft markers:** `class="todo"` shows a red TODO tag. Remove the class when the text is final.
+- **Text:** each slide is a `<div class="sub">` in `index.html`. Each `<li>` in `.pts` is one step; the animation reacts to the active step.
+- **Animation ↔ bullets:** the canvas `data-anim` names the file; `api.step` is the active bullet index.
+- **Framework nodes / project status:** the `FAM` list at the top of `js/anim/graph.js` (status 2 = tested, 1 = in progress, 0 = to explore).
+- **Speaker notes:** `<div class="note">` per slide; press **N**.
 
 ## Presenting
 
-Open `index.html` in a browser. J / K (or PageDown / PageUp) move between sections, T toggles light/dark, N toggles notes. Arrow keys step through a focused figure.
-
-## Publishing to GitHub Pages
-
-```sh
-git init && git add . && git commit -m "Initial site"
-git branch -M main
-git remote add origin https://github.com/HOUPU1993/<repo>.git
-git push -u origin main
-```
-
-Then in the repository: Settings → Pages → Deploy from branch → `main` / root.
+→ / Space: next bullet, then next slide. ← back. 1–4 jump to Why / How / Where / What. H home. N notes. Hover a bullet to jump the animation to it.
