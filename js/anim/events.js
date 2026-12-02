@@ -77,10 +77,11 @@ ANIM.events = (ctx, api) => {
       const P = ([lon, lat]) => [mw / 2 + (lon - cam.x) * COSY * cam.s, my0 + mh / 2 - (lat - cam.y) * cam.s];
 
       // ---------- which event is in focus ----------
-      const per = 1.6, played = step === 1 ? Math.min(E.length, Math.floor((t - playAt) / per) + 1) : E.length;
+      // step 1: every storm is shown; the focus cycles through them in time order
+      const per = 1.8, cyc = Math.floor((t - playAt) / per), played = E.length;
       if (step === 0) focus = IAN;
-      else focus = hoverRow >= 0 ? hoverRow : played - 1;
-      const target = step === 1 && hoverRow < 0 ? camFor(ALL, mw, mh) : camFor(E[focus].box, mw, mh);
+      else focus = hoverRow >= 0 ? hoverRow : cyc % E.length;
+      const target = step === 1 ? camFor(ALL, mw, mh) : camFor(E[focus].box, mw, mh);
       cam.x = U.follow(cam.x, target.x, dt, 0.6); cam.y = U.follow(cam.y, target.y, dt, 0.6);
       cam.s = Math.exp(U.follow(Math.log(cam.s), Math.log(target.s), dt, 0.6));
 
@@ -128,7 +129,7 @@ ANIM.events = (ctx, api) => {
       });
       // focus event on top
       const fe = E[focus];
-      const local = step === 1 && hoverRow < 0 ? (t - playAt - (played - 1) * per) / per : since / 3;
+      const local = step === 1 && hoverRow < 0 ? (t - playAt - cyc * per) / per : since / 3;
       drawSwath(fe, 1);
       drawCbg(fe, U.clamp(local * 1.6), 0.95);
       const head = drawTrack(fe, U.clamp(local * 1.3), 1, 2.6);
@@ -184,7 +185,7 @@ ANIM.events = (ctx, api) => {
           if (over) hoverRow = i;
           rows.push(i);
           const on = i === focus;
-          if (on) { ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fillRect(px - 6, y, pw + 6, rh - 2); }
+          if (on) { ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(px - 6, y, pw + 6, rh - 2); }
           ctx.fillStyle = cat(catOf(e.cat)); ctx.beginPath(); ctx.arc(px, y + rh / 2, 3, 0, Math.PI * 2); ctx.fill();
           U.text(ctx, `${e.year} ${e.name}`, px + 9, y + rh / 2 + 4, { color: on ? C.ink : C.mute, size: 11 });
           U.text(ctx, e.state, px + nameW - 10, y + rh / 2 + 4, { color: C.faint, size: 9.5, align: "right" });
