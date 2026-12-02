@@ -92,36 +92,35 @@
 <!-- =============================== HOW -->
 <section class="page" data-page="how"><div class="part">
 
-  <div class="sub">
+  <div class="sub wide">
     <div class="text">
       <div class="kicker">04 · Framework</div>
       <h2>A motivation-centered framework</h2>
       <ul class="pts">
-        <li data-n="01" style="--c:var(--violet)"><b>Attachment</b><span>emotional ties · property</span></li>
-        <li data-n="02" style="--c:var(--red)"><b>Risk</b><span>perceived · actual impact</span></li>
-        <li data-n="03" style="--c:var(--amber)"><b>Social</b><span>neighbors · ties to safer places</span></li>
-        <li data-n="04" style="--c:var(--teal)"><b>Experience</b><span>past storms · false alarms</span></li>
-        <li data-n="05" style="--c:var(--blue)"><b>Constraints</b><span>traffic · capacity</span></li>
+        <li data-n="M1" style="--c:var(--red)"><b>Hurricane experience</b><span>preparation · false alarms · family plan · optimism</span></li>
+        <li data-n="M2" style="--c:var(--amber)"><b>Property attachment</b><span>mortgage · insurance · house characteristics</span></li>
+        <li data-n="M3" style="--c:var(--red)"><b>Emotional attachment</b><span>tenure length · neighborhood cohesion</span></li>
+        <li data-n="M4" style="--c:var(--green)"><b>Risk assessment</b><span>risk by stage · risk communication</span></li>
+        <li data-n="M5" style="--c:var(--green)"><b>Social influence</b><span>peer evacuation · interregional ties</span></li>
+        <li data-n="M6" style="--c:var(--mute)"><b>Other constraints</b><span>traffic congestion</span></li>
       </ul>
-      <div class="link">→ <a href="https://houpu1993.github.io/hurricane-motivation/" target="_blank" rel="noopener">houpu1993.github.io/hurricane-motivation</a></div>
     </div>
     <div class="stage"><canvas data-anim="graph" data-mode="framework"></canvas></div>
-    <div class="note">框架细节见网站。TODO：分类和网站保持一致。</div>
+    <div class="note">六个机制和子类来自 hurricane-motivation 网站的内容。颜色表示对疏散的影响方向：绿色为正（更可能离开），红色为负，琥珀色为结论不一致。鼠标悬停任一节点，右侧会从 41 篇文献中抓出相关文献并标注正负号。</div>
   </div>
 
-  <div class="sub">
+  <div class="sub wide">
     <div class="text">
       <div class="kicker">05 · Over time</div>
-      <h2>Motivations shift across the evacuation timeline</h2>
+      <h2>Motivations shift across evacuation phases</h2>
       <ul class="pts">
-        <li data-n="01" style="--c:var(--amber)"><b>Phase-specific</b><span>which lead before, during, after</span></li>
-        <li data-n="02" style="--c:var(--mute)"><b>Persistent</b><span>which act in every phase</span></li>
-        <li data-n="03" style="--c:var(--teal)"><b>Interaction</b><span>which compete, which reinforce</span></li>
+        <li data-n="01" style="--c:var(--amber)"><b>Phase-specific</b><span>dominant in one phase: I · II · III</span></li>
+        <li data-n="02" style="--c:var(--mute)"><b>General</b><span>act in every phase</span></li>
+        <li data-n="03" style="--c:var(--teal)"><b>Competition</b><span>mechanisms pull in opposite directions</span></li>
       </ul>
-      <div class="tag" style="margin-top:22px">Curves are illustrative</div>
     </div>
     <div class="stage"><canvas data-anim="stream"></canvas></div>
-    <div class="note">哪些原因在不同的疏散阶段有不同的主导性作用，哪些原因一致起作用；不同机制如何相互竞争和促进？</div>
+    <div class="note">疏散期分为 Phase I pre-hurricane、Phase II during、Phase III post-hurricane（以 Ian 的日期为例）。有些动机只在某个阶段起主导作用，有些在每个阶段都起作用，不同机制之间还可能相互竞争。</div>
   </div>
 
 </div></section>
@@ -199,6 +198,7 @@
 
 <script src="js/lib.js"></script>
 <script src="js/data/geo.js"></script>
+<script src="js/data/framework.js"></script>
 <script src="js/anim/hero.js"></script>
 <script src="js/anim/phases.js"></script>
 <script src="js/anim/model.js"></script>

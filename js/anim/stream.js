@@ -1,91 +1,116 @@
-// 06 · Streamgraph of motivation weights across the evacuation timeline (illustrative).
-// Bullet 1 lights layers that change by phase, bullet 2 the persistent one,
-// bullet 3 draws compete / reinforce links between layers.
+// 05 · Evacuation phases (Hurricane Ian dates). Phase-specific factors dominate one phase,
+// general mechanisms run through all three, and some pull against each other.
+// Signs follow the framework: + raises evacuation, − lowers it, ± mixed, ? unclear.
 ANIM.stream = (ctx, api) => {
-  const bump = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
-  const L = [
-    { name: "Experience", color: C.teal, f: (x) => 0.12 + 0.5 * (1 - x) * (1 - x), varying: true },
-    { name: "Social", color: C.amber, f: (x) => 0.1 + 0.55 * bump(x, 0.26, 0.1), varying: true },
-    { name: "Attachment", color: C.violet, f: () => 0.4, varying: false },
-    { name: "Risk", color: C.red, f: (x) => 0.15 + 0.8 * bump(x, 0.4, 0.08) + 0.35 * bump(x, 0.72, 0.14), varying: true },
-    { name: "Constraints", color: C.blue, f: (x) => 0.1 + 0.45 * bump(x, 0.56, 0.1), varying: true },
+  const SIGN = { "+": C.green, "-": C.red, "±": C.amber, "?": C.faint, "": C.mute };
+  const PH = [
+    { from: 0, to: 0.333, color: "#5d636e", name: "Phase I · pre-hurricane", sub: "9/23 – 9/27 · perceived risk",
+      items: [["Evacuation order (type, timing)", ""], ["Distance to predicted track", "-"], ["Historical flooding", "?"]] },
+    { from: 0.333, to: 0.466, color: C.red, name: "Phase II · during", sub: "9/28 – 9/29 · actual exposure",
+      items: [["Distance to actual track", "-"], ["Actual wind speed", ""]] },
+    { from: 0.466, to: 1, color: C.amber, name: "Phase III · post-hurricane", sub: "9/30 – 10/7 · impacts at home",
+      items: [["Flooding", "+"], ["Power outage", "+"], ["House damage", "+"]] },
   ];
-  const PH = [[0, 0.33, "BEFORE"], [0.33, 0.47, "DURING"], [0.47, 1, "AFTER"]];
-  const LINKS = [
-    { a: 0, b: 1, x: 0.24, kind: "compete", color: C.red },
-    { a: 1, b: 3, x: 0.38, kind: "reinforce", color: C.teal },
-    { a: 2, b: 3, x: 0.7, kind: "compete", color: C.red },
+  const GEN = [
+    ["M1 Hurricane experience", "-", "past storms · false alarms · optimistic bias"],
+    ["M2 Property attachment", "±", "mortgage · insurance · building type"],
+    ["M3 Emotional attachment", "-", "tenure length · neighborhood cohesion"],
+    ["M5 Social influence", "+", "neighbors leaving · ties to safer areas"],
+    ["M6 Other constraints", "?", "traffic congestion"],
   ];
-  const lit = L.map(() => 0);
-  let links = 0;
-  const N = 140;
+  // hypothesized competition: a pulls toward leaving (+), b toward staying (−), drawn in phase `at`
+  const PULLS = [
+    { at: 0, a: ["item", 0, 0], b: ["lane", 0], text: "evacuation order vs. false alarms" },
+    { at: 1, a: ["lane", 3], b: ["lane", 2], text: "neighbors leaving vs. tenure" },
+    { at: 2, a: ["item", 2, 1], b: ["lane", 1], text: "power outage vs. mortgage" },
+  ];
+  const lit = [0, 0, 0];
+  let gen = 0, pull = 0;
 
   return {
     draw(t, dt) {
       const { w, h, step } = api;
-      const x0 = w * 0.04, x1 = w * 0.84, yc = h * 0.5, H = h * 0.28;
-      L.forEach((l, i) => (lit[i] = U.follow(lit[i], step === 0 ? (l.varying ? 1 : 0) : step === 1 ? (l.varying ? 0 : 1) : 0.6, dt, 0.3)));
-      links = U.follow(links, step === 2 ? 1 : 0, dt, 0.3);
-      const reveal = U.clamp(api.enterT / 1.6);
-      const play = (t * 0.07) % 1;
+      const x0 = w * 0.02, x1 = w * 0.98, X = (u) => U.lerp(x0, x1, u);
+      const play = ((t * 0.06) % 1.08) / 1.0, mk = Math.min(1, play);
+      const curPh = PH.findIndex((p) => mk >= p.from && mk < p.to + 1e-6);
+      PH.forEach((_, i) => (lit[i] = U.follow(lit[i], step === 0 ? (i === curPh ? 1 : 0.15) : step === 2 ? 0.55 : 0.15, dt, 0.3)));
+      gen = U.follow(gen, step === 1 ? 1 : step === 2 ? 0.55 : 0.2, dt, 0.3);
+      pull = U.follow(pull, step === 2 ? 1 : 0, dt, 0.35);
 
-      // stacked values
-      const cols = [];
-      for (let i = 0; i <= N; i++) {
-        const x = i / N, v = L.map((l) => l.f(x)), sum = v.reduce((a, b) => a + b, 0);
-        let y = -sum / 2; const ys = [];
-        for (const k of v) { ys.push([y, y + k]); y += k; }
-        cols.push(ys);
-      }
-      const X = (i) => U.lerp(x0, x1, i / N), Y = (v) => yc + v * H;
-
-      // phase bands
-      PH.forEach(([a, b, name]) => {
-        const xa = U.lerp(x0, x1, a), xb = U.lerp(x0, x1, b);
-        ctx.strokeStyle = "#1e2228"; ctx.beginPath(); ctx.moveTo(xa, h * 0.1); ctx.lineTo(xa, h * 0.9); ctx.stroke();
-        const on = play >= a && play < b;
-        U.text(ctx, name, (xa + xb) / 2, h * 0.1, { color: on ? C.ink : C.faint, size: 10.5, align: "center" });
+      // timeline rail
+      const ry = h * 0.08;
+      ctx.fillStyle = "#1a1d22"; ctx.beginPath(); ctx.roundRect(x0, ry - 3, x1 - x0, 6, 3); ctx.fill();
+      PH.forEach((p, i) => {
+        ctx.globalAlpha = 0.35 + lit[i] * 0.65; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.roundRect(X(p.from) + 1, ry - 6, X(p.to) - X(p.from) - 2, 12, 4); ctx.fill(); ctx.globalAlpha = 1;
       });
-      U.text(ctx, "landfall", U.lerp(x0, x1, 0.33) + 4, h * 0.9, { color: C.faint, size: 10 });
+      [["9/23", 0, "left"], ["9/28 landfall", 0.333, "center"], ["9/30", 0.466, "center"], ["10/7", 1, "right"]].forEach(([l, u, al]) =>
+        U.text(ctx, l, X(u), ry + 22, { color: C.faint, size: 10.5, align: al }));
+      if (step === 0) { const mx = X(mk); ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.shadowBlur = 10; ctx.fillRect(mx - 2, ry - 15, 4, 30); ctx.shadowBlur = 0; }
 
-      // layers
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x0 + (x1 - x0) * reveal, h); ctx.clip();
-      L.forEach((l, k) => {
-        ctx.beginPath();
-        for (let i = 0; i <= N; i++) ctx.lineTo(X(i), Y(cols[i][k][0]));
-        for (let i = N; i >= 0; i--) ctx.lineTo(X(i), Y(cols[i][k][1]));
-        ctx.closePath();
-        ctx.fillStyle = U.rgba(l.color, 0.12 + lit[k] * 0.55); ctx.fill();
-        ctx.strokeStyle = U.rgba(l.color, 0.2 + lit[k] * 0.6); ctx.stroke();
-      });
-      ctx.restore();
-
-      // playhead + dominant readout
-      const pi = Math.round(play * N), px = X(pi);
-      ctx.strokeStyle = U.rgba(C.ink, 0.6); ctx.beginPath(); ctx.moveTo(px, h * 0.14); ctx.lineTo(px, h * 0.86); ctx.stroke();
-      const vals = L.map((l) => l.f(play)), top = vals.indexOf(Math.max(...vals));
-      U.text(ctx, `t=${play.toFixed(2)} · lead: ${L[top].name}`, px + 6, h * 0.86, { color: L[top].color, size: 10.5 });
-
-      // layer labels on the right
-      L.forEach((l, k) => {
-        const m = (cols[N][k][0] + cols[N][k][1]) / 2;
-        U.text(ctx, l.name, x1 + 10, Y(m), { color: lit[k] > 0.5 ? l.color : C.faint, size: 11, base: "middle" });
-      });
-
-      // interaction links
-      if (links > 0.02) {
-        ctx.globalAlpha = links;
-        LINKS.forEach((k) => {
-          const i = Math.round(k.x * N), xa = X(i);
-          const ya = Y((cols[i][k.a][0] + cols[i][k.a][1]) / 2), yb = Y((cols[i][k.b][0] + cols[i][k.b][1]) / 2);
-          const bend = 34;
-          ctx.strokeStyle = k.color; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(xa, ya); ctx.quadraticCurveTo(xa + bend, (ya + yb) / 2, xa, yb); ctx.stroke(); ctx.lineWidth = 1;
-          [ya, yb].forEach((y) => { ctx.fillStyle = k.color; ctx.beginPath(); ctx.arc(xa, y, 3, 0, Math.PI * 2); ctx.fill(); });
-          const q = U.quad([xa, ya], [xa + bend, (ya + yb) / 2], [xa, yb], (t * 0.8) % 1);
-          ctx.fillStyle = C.ink; ctx.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3);
-          U.pill(ctx, k.kind, xa + bend + 6, (ya + yb) / 2, { color: k.color, border: k.color, size: 10, align: "left" });
+      // phase columns
+      const colY = h * 0.2, colW = (x1 - x0) / 3;
+      const pos = {};
+      PH.forEach((p, i) => {
+        const cx = x0 + i * colW, a = lit[i];
+        ctx.fillStyle = U.mix("#2a2e35", p.color === "#5d636e" ? "#8b919c" : p.color, a); ctx.fillRect(cx, colY, 2, h * 0.27);
+        ctx.globalAlpha = 0.3 + a * 0.7;
+        U.text(ctx, p.name, cx + 14, colY + 18, { color: C.ink, size: 16, sans: true, weight: 600 });
+        U.text(ctx, p.sub, cx + 14, colY + 38, { color: C.mute, size: 10.5 });
+        p.items.forEach(([label, s], k) => {
+          const y = colY + 66 + k * 26;
+          ctx.fillStyle = SIGN[s]; ctx.beginPath(); ctx.arc(cx + 20, y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
+          U.text(ctx, label, cx + 30, y, { color: s && i === 2 ? SIGN[s] : C.ink, size: 13.5, sans: true, weight: 400 });
+          const tw = ctx.measureText(label).width;
+          if (s) U.text(ctx, s === "-" ? "−" : s, cx + colW - 16, y, { color: SIGN[s], size: 12, align: "right" });
+          pos[`${i}:${k}`] = [cx + 30 + tw + 8, y - 4];
         });
+        ctx.globalAlpha = 1;
+      });
+
+      // general lanes across all phases
+      const gy = h * 0.6, lh = (h * 0.34) / GEN.length;
+      ctx.globalAlpha = 0.35 + gen * 0.65;
+      U.text(ctx, "GENERAL · ACT IN EVERY PHASE", x0, gy - 12, { color: C.mute, size: 10.5 });
+      ctx.globalAlpha = 1;
+      GEN.forEach(([name, s, sub], k) => {
+        const y = gy + 14 + k * lh, col = SIGN[s];
+        ctx.globalAlpha = 0.25 + gen * 0.75;
+        U.text(ctx, name, x0, y + 4, { color: C.ink, size: 12.5, sans: true, weight: 600 });
+        U.text(ctx, sub, x0, y + 18, { color: C.faint, size: 9.5 });
+        const lx = x0 + w * 0.24;
+        ctx.strokeStyle = U.rgba(col.length === 7 ? col : "#8b919c", 0.35); ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(x1, y); ctx.stroke();
+        for (let j = 0; j < 14; j++) {
+          const u = (t * 0.05 + j / 14 + k * 0.07) % 1;
+          ctx.fillStyle = col; ctx.fillRect(U.lerp(lx, x1, u) - 1.5, y - 1.5, 3, 3);
+        }
+        U.text(ctx, s === "-" ? "−" : s, x1, y - 6, { color: col, size: 11, align: "right" });
+        ctx.globalAlpha = 1;
+        pos[`g${k}`] = (x) => [x, y];
+      });
+      // phase boundaries through the lanes
+      [0.333, 0.466].forEach((u) => { ctx.strokeStyle = "#1e2228"; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(u), colY); ctx.lineTo(X(u), h * 0.97); ctx.stroke(); ctx.setLineDash([]); });
+
+      // competition: tug lines between a phase factor and a general lane
+      if (pull > 0.02) {
+        ctx.globalAlpha = pull;
+        PULLS.forEach((q, i) => {
+          const px = X((PH[q.at].from + PH[q.at].to) / 2);
+          const end = (e, dx) => (e[0] === "item" ? pos[`${e[1]}:${e[2]}`] : pos[`g${e[1]}`](px + dx));
+          const [ax, ay] = end(q.a, -18), [bx, by] = end(q.b, 18);
+          const mid = 0.5 + 0.14 * Math.sin(t * 2 + i * 1.7);
+          const kx = U.lerp(ax, bx, mid), ky = U.lerp(ay, by, mid);
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = C.green; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(kx, ky); ctx.stroke();
+          ctx.strokeStyle = C.red; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.lineWidth = 1;
+          ctx.fillStyle = C.green; ctx.beginPath(); ctx.arc(ax, ay, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(bx, by, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, ky, 4.5, 0, Math.PI * 2); ctx.fill();
+          U.pill(ctx, q.text, kx + 10, ky, { color: C.ink, border: "#3a3f48", size: 10, align: "left" });
+        });
+        U.text(ctx, "+ pulls toward leaving   − pulls toward staying", x0, h * 0.985, { color: C.faint, size: 9.5 });
+        U.text(ctx, "hypothesized competition", x1, h * 0.985, { color: C.faint, size: 9.5, align: "right" });
         ctx.globalAlpha = 1;
       }
     },
