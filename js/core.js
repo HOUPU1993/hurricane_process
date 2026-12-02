@@ -88,7 +88,7 @@
   }
 
   addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || !document.getElementById("modal").hidden) return;
     if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); move(1); }
     if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); move(-1); }
     if (e.key === "n" || e.key === "N") document.body.classList.toggle("notes");
@@ -156,6 +156,24 @@
     }
     requestAnimationFrame(loop);
   }
+
+  // ---------- modal: external visualizations (iframe) and the abstract summary ----------
+  const modal = document.getElementById("modal");
+  const frame = modal.querySelector(".modal-frame"), peerBox = modal.querySelector(".modal-peer");
+  let peer = null;
+  function openModal(a) {
+    modal.querySelector(".modal-title").textContent = a.dataset.title || "";
+    modal.querySelector(".modal-open").href = a.getAttribute("href");
+    const isPeer = a.dataset.modal === "peer";
+    frame.hidden = isPeer; peerBox.hidden = !isPeer;
+    if (!isPeer) frame.src = a.dataset.frame;
+    modal.hidden = false;
+    if (isPeer) { peer = peer || PeerViz(peerBox.querySelector(".pv-canvas"), peerBox.querySelector(".pv-steps")); requestAnimationFrame(() => peer.start()); }
+  }
+  function closeModal() { modal.hidden = true; frame.src = "about:blank"; peer?.stop(); }
+  document.querySelectorAll("a.viz").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openModal(a); }));
+  modal.querySelector(".modal-close").addEventListener("click", closeModal);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); }, true);
 
   route();
   requestAnimationFrame(loop);

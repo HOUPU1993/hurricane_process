@@ -229,6 +229,7 @@ ANIM.graph = (ctx, api) => {
       });
 
       // nebula (additive)
+      if (!flat) {
       const core = ctx.createRadialGradient(centre[0], centre[1], 0, centre[0], centre[1], S);
       core.addColorStop(0, "rgba(230,232,236,0.10)"); core.addColorStop(0.4, "rgba(155,123,255,0.03)"); core.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = core; ctx.beginPath(); ctx.arc(centre[0], centre[1], S * 1.05, 0, Math.PI * 2); ctx.fill();
@@ -250,6 +251,7 @@ ANIM.graph = (ctx, api) => {
         ctx.fillRect(q[0] - d.s / 2, q[1] - d.s / 2, d.s, d.s);
       }
       ctx.globalCompositeOperation = "source-over";
+      }
 
       // links (curved through the mid shell)
       const sorted = [...nodes].sort((a, b) => b.dep - a.dep);
