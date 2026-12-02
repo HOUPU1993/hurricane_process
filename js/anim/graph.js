@@ -109,26 +109,46 @@ ANIM.graph = (ctx, api) => {
     return out;
   };
 
-  // keep the base layout so the whole tree can rotate
-  nodes.forEach((n) => (n.a0 = n.a));
-  mechs.forEach((m) => { m.f0 = m.from; m.t0 = m.to; });
+  // ---------- 3D layout: the tree lives on nested spheres ----------
+  // azimuth comes from the sector layout; latitude spreads children above and below their parent
+  // leaves of each mechanism are spread evenly in latitude; inner nodes sit at their children's mean
+  const LAT = [0.35, -0.2, 0.25, -0.3, 0.45, -0.45];
+  mechs.forEach((m) => {
+    const lv = subtree(m).filter((n) => !n.kids.length && n !== m);
+    const L = lv.length, span = Math.min(2.1, 0.32 * (L + 1));
+    lv.forEach((n, i) => (n.lat = LAT[m.mech] * 0.4 + (L > 1 ? ((i + 0.5) / L - 0.5) * span : 0)));
+    (function up(n) { if (!n.kids.length) return n.lat ?? LAT[m.mech]; const v = n.kids.map(up); n.lat = v.reduce((a2, b2) => a2 + b2, 0) / v.length; return n.lat; })(m);
+    m.lat = LAT[m.mech] * 0.5 + m.lat * 0.5;
+  });
+  const SHELL = [0.3, 0.56, 0.74, 0.88, 0.97];
+  const dir = (az, la) => [Math.cos(la) * Math.cos(az), Math.sin(la), Math.cos(la) * Math.sin(az)];
+  nodes.forEach((n) => { n.u = dir(n.a, n.lat); n.rr = SHELL[Math.min(n.depth, SHELL.length - 1)]; });
 
-  // nebula: particles in spiral arms along each mechanism's sector plus clouds around its nodes
+  // ---------- nebula dust and gas in 3D ----------
   const RNG = U.rng(29);
   const gauss = () => (RNG() + RNG() + RNG() - 1.5) / 1.5;
-  const dust = [];
+  const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+  const dust = [], gas = [];
   mechs.forEach((m, mi) => {
-    const span = m.t0 - m.f0;
-    for (let i = 0; i < 340 + span * 170; i++) {
-      const r = Math.pow(RNG(), 0.6);
-      dust.push({ mi, r, a: m.f0 + RNG() * span + r * 0.45, s: 0.6 + RNG() * 1.4, al: 0.15 + RNG() * 0.45, tw: RNG() * 6.28 });
+    const pts = subtree(m);
+    for (let i = 0; i < 420; i++) {
+      const n = pts[Math.floor(RNG() * pts.length)];
+      const u = norm([n.u[0] + gauss() * 0.28, n.u[1] + gauss() * 0.28, n.u[2] + gauss() * 0.28]);
+      const r = U.clamp(n.rr + gauss() * 0.12, 0.12, 1.05);
+      dust.push({ mi, p: u.map((x) => x * r), s: 0.6 + RNG() * 1.4, al: 0.15 + RNG() * 0.45, tw: RNG() * 6.28 });
+    }
+    for (let i = 0; i < 26 + pts.length; i++) {
+      const n = pts[Math.floor(RNG() * pts.length)];
+      const u = norm([n.u[0] + gauss() * 0.3, n.u[1] + gauss() * 0.3, n.u[2] + gauss() * 0.3]);
+      const r = U.clamp(n.rr * (0.7 + RNG() * 0.4), 0.15, 1);
+      gas.push({ mi, p: u.map((x) => x * r), size: 0.18 + RNG() * 0.3, al: 0.03 + RNG() * 0.05, tw: RNG() * 6.28 });
     }
   });
-  nodes.forEach((n) => {
-    if (!n.depth) return;
-    for (let i = 0; i < 18; i++) dust.push({ mi: n.mech, node: n, dx: gauss() * 9, dy: gauss() * 9, s: 0.5 + RNG(), al: 0.1 + RNG() * 0.3, tw: RNG() * 6.28 });
+  // faint star shell that gives the ball its silhouette
+  const halo = Array.from({ length: 700 }, () => {
+    const u = norm([gauss(), gauss(), gauss()]), r = 1.02 + gauss() * 0.04;
+    return { p: u.map((x) => x * r), s: 0.5 + RNG() * 0.9, al: 0.05 + RNG() * 0.18, tw: RNG() * 6.28 };
   });
-  // soft glow sprites per mechanism colour (for gas clouds)
   const sprite = MCOL.map((c) => {
     const cv = document.createElement("canvas"); cv.width = cv.height = 64;
     const g = cv.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -136,139 +156,150 @@ ANIM.graph = (ctx, api) => {
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     return cv;
   });
-  const gas = [];
-  mechs.forEach((m, mi) => {
-    const span = m.t0 - m.f0;
-    for (let i = 0; i < 36 + span * 22; i++) {
-      const r = 0.15 + Math.pow(RNG(), 0.8) * 0.85;
-      gas.push({ mi, r, a: m.f0 + RNG() * span + r * 0.45, size: 40 + RNG() * 80, al: 0.03 + RNG() * 0.05, tw: RNG() * 6.28 });
-    }
+
+  // ---------- rotation: auto-spin, pauses on hover, drag to turn ----------
+  let yaw = 0.3, pitch = 0.32, drag = null, userYaw = 0, userPitch = 0;
+  api.el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, uy: userYaw, up: userPitch }; api.el.setPointerCapture(e.pointerId); });
+  api.el.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    userYaw = drag.uy + (e.clientX - drag.x) * 0.006;
+    userPitch = U.clamp(drag.up + (e.clientY - drag.y) * 0.004, -1.2, 1.2);
   });
-  let rot = 0, spin = 0.035;
+  api.el.addEventListener("pointerup", () => (drag = null));
+  api.el.style.cursor = "grab";
 
   let hover = null, hoverAt = 0;
   return {
     draw(t, dt) {
       const { w, h, step, mouse } = api;
-      const cx = w * 0.5, cy = h * 0.5, S = Math.min(w, h) * 0.37;
-      const R = [0, S * 0.24, S * 0.48, S * 0.66, S * 0.8, S * 0.9];
+      const cx = w * 0.5, cy = h * 0.52, S = Math.min(w, h) * 0.38;
+      // turn the active mechanism toward the viewer, with a slow sway; drag adds an offset
+      // aim at the hovered mechanism, else at the mean direction of the nodes in focus
+      const aimSet = hover && !drag ? subtree(mechs[hover.mech]) : FOCUS[Math.min(step, FOCUS.length - 1)] || mechs;
+      const mv = aimSet.reduce((acc, n) => [acc[0] + n.u[0], acc[1] + n.u[1], acc[2] + n.u[2]], [0, 0, 0]);
+      const aimAz = Math.atan2(mv[2], mv[0]), aimLat = Math.asin(U.clamp(mv[1] / (Math.hypot(...mv) || 1), -1, 1));
+      let ty = -aimAz + userYaw + 0.3 * Math.sin(t * 0.22), tp = 0.28 - aimLat * 0.25 + userPitch;
+      while (ty - yaw > Math.PI) ty -= Math.PI * 2;
+      while (ty - yaw < -Math.PI) ty += Math.PI * 2;
+      if (!(hover && !drag)) { yaw = U.follow(yaw, ty, dt, 0.9); pitch = U.follow(pitch, tp, dt, 0.9); }
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      // project a model point (unit sphere coords) → [x, y, depth 0 front..1 back, scale]; `extra` spins the nebula
+      const P = (v, extra = 0) => {
+        const ce = Math.cos(extra), se = Math.sin(extra);
+        const vx = v[0] * ce - v[2] * se, vz = v[0] * se + v[2] * ce;
+        const x1 = vx * cyw - vz * syw, z1 = vx * syw + vz * cyw;
+        const y2 = v[1] * cp - z1 * sp, z2 = v[1] * sp + z1 * cp;
+        const f = 3.4 / (3.4 + z2);
+        return [cx + x1 * S * f, cy - y2 * S * f, (z2 + 1.05) / 2.1, f];
+      };
       const focus = new Set(FOCUS[Math.min(step, FOCUS.length - 1)] || []);
-      // slow rotation; it stops while the pointer is on the canvas so nodes are easy to hover
-      spin = U.follow(spin, mouse.in ? 0 : 0.035, dt, 0.6);
-      rot += spin * dt;
-      nodes.forEach((n) => (n.a = n.a0 + rot));
-      mechs.forEach((m) => { m.from = m.f0 + rot; m.to = m.t0 + rot; });
-      nodes.forEach((n) => { n.x = cx + Math.cos(n.a) * R[n.depth + 1]; n.y = cy + Math.sin(n.a) * R[n.depth + 1]; });
+      nodes.forEach((n) => { const q = P(n.u.map((x) => x * n.rr)); n.x = q[0]; n.y = q[1]; n.dep = q[2]; n.f = q[3]; });
+      const centre = P([0, 0, 0]);
 
-      // nebula layer (additive)
-      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R[5]);
-      core.addColorStop(0, "rgba(230,232,236,0.10)"); core.addColorStop(0.35, "rgba(155,123,255,0.035)"); core.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, R[5], 0, Math.PI * 2); ctx.fill();
-      ctx.globalCompositeOperation = "lighter";
-      for (const g of gas) {
-        const ang = g.a + rot + t * 0.015 * (1.2 - g.r);
-        const rr = R[1] * 0.5 + g.r * (R[5] - R[1] * 0.5);
-        const sz = g.size * (S / 260);
-        ctx.globalAlpha = g.al * (0.5 + mechs[g.mi].glow * 1.2) * (0.8 + 0.2 * Math.sin(t * 0.7 + g.tw));
-        ctx.drawImage(sprite[g.mi], cx + Math.cos(ang) * rr - sz / 2, cy + Math.sin(ang) * rr - sz / 2, sz, sz);
-      }
-      ctx.globalAlpha = 1;
-      for (const d of dust) {
-        const lit = mechs[d.mi].glow;
-        let x, y;
-        if (d.node) { x = d.node.x + d.dx; y = d.node.y + d.dy; }
-        else {
-          // differential rotation: inner dust turns faster than the tree, outer dust slower
-          const ang = d.a + rot + t * 0.02 * (1.2 - d.r);
-          const rr = R[1] * 0.6 + d.r * (R[5] - R[1] * 0.6);
-          x = cx + Math.cos(ang) * rr; y = cy + Math.sin(ang) * rr;
-        }
-        const a = d.al * (0.45 + lit * 0.8) * (0.6 + 0.4 * Math.sin(t * 1.3 + d.tw));
-        ctx.fillStyle = U.rgba(MCOL[d.mi], a);
-        ctx.fillRect(x - d.s / 2, y - d.s / 2, d.s, d.s);
-      }
-      ctx.globalCompositeOperation = "source-over";
-
-      // hover
+      // hover (prefer nodes on the near side)
       let best = null, bd = 14 * 14;
-      for (const n of nodes) { const d = (n.x - mouse.x) ** 2 + (n.y - mouse.y) ** 2; if (d < bd) { bd = d; best = n; } }
+      for (const n of nodes) { const d = (n.x - mouse.x) ** 2 + (n.y - mouse.y) ** 2 + n.dep * 60; if (d < bd) { bd = d; best = n; } }
+      if (drag) best = hover;
       if (best !== hover) { hover = best; hoverAt = t; }
       const hoverPath = new Set();
       if (hover) { for (let n = hover; n; n = n.parent) hoverPath.add(n); subtree(hover).forEach((n) => hoverPath.add(n)); }
       nodes.forEach((n) => (n.glow = U.follow(n.glow, hover ? (hoverPath.has(n) ? 1 : 0.15) : focus.has(n) ? 1 : 0.15, dt, 0.25)));
-
       if (panel) {
         if (hover && t - hoverAt > 0.15) panel.show(citesOf(hover), hover.label);
         else if (!hover) { const m = mechs[Math.min(step, mechs.length - 1)]; panel.show(citesOf(m), `${m.code} ${m.label}`); }
       }
+      const depthA = (d) => 0.25 + 0.75 * (1 - d);
 
-      // sector guides
-      mechs.forEach((m, i) => {
-        const on = m.glow > 0.5;
-        ctx.strokeStyle = on ? "#2a2e35" : "#15171b";
-        ctx.beginPath(); ctx.arc(cx, cy, R[5] + 14, m.from + 0.02, m.to - 0.02); ctx.stroke();
+      // wire sphere: equator and two meridians
+      ctx.strokeStyle = "rgba(139,145,156,0.10)"; ctx.lineWidth = 1;
+      [[0, 1, 0], [1, 0, 0], [0, 0, 1]].forEach((ax, k) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a);
+          const v = k === 0 ? [c, 0, s2] : k === 1 ? [0, c, s2] : [c, s2, 0];
+          const q = P(v.map((x) => x * 1.0));
+          i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+        }
+        ctx.stroke();
       });
 
-      // links
-      for (const n of nodes) {
-        const p = n.parent;
-        const px = p ? p.x : cx, py = p ? p.y : cy;
-        const col = MCOL[n.mech];
-        ctx.strokeStyle = U.rgba(col, 0.12 + n.glow * 0.6);
-        ctx.lineWidth = 0.8 + n.glow * 0.8;
-        const rm = (Math.hypot(px - cx, py - cy) + Math.hypot(n.x - cx, n.y - cy)) / 2;
-        ctx.beginPath(); ctx.moveTo(px, py);
-        ctx.bezierCurveTo(cx + Math.cos(p ? p.a : n.a) * rm, cy + Math.sin(p ? p.a : n.a) * rm, cx + Math.cos(n.a) * rm, cy + Math.sin(n.a) * rm, n.x, n.y);
-        ctx.stroke();
+      // nebula (additive)
+      const core = ctx.createRadialGradient(centre[0], centre[1], 0, centre[0], centre[1], S);
+      core.addColorStop(0, "rgba(230,232,236,0.10)"); core.addColorStop(0.4, "rgba(155,123,255,0.03)"); core.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = core; ctx.beginPath(); ctx.arc(centre[0], centre[1], S * 1.05, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      for (const g of gas) {
+        const q = P(g.p, t * 0.06), sz = g.size * S * q[3];
+        ctx.globalAlpha = g.al * (0.5 + mechs[g.mi].glow * 1.2) * depthA(q[2]) * (0.8 + 0.2 * Math.sin(t * 0.7 + g.tw));
+        ctx.drawImage(sprite[g.mi], q[0] - sz / 2, q[1] - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+      for (const d of dust) {
+        const q = P(d.p, t * 0.06), a = d.al * (0.45 + mechs[d.mi].glow * 0.8) * depthA(q[2]) * (0.6 + 0.4 * Math.sin(t * 1.3 + d.tw));
+        ctx.fillStyle = U.rgba(MCOL[d.mi], a);
+        const s2 = d.s * q[3]; ctx.fillRect(q[0] - s2 / 2, q[1] - s2 / 2, s2, s2);
+      }
+      for (const d of halo) {
+        const q = P(d.p, t * 0.03), a = d.al * depthA(q[2]) * (0.6 + 0.4 * Math.sin(t + d.tw));
+        ctx.fillStyle = `rgba(230,232,236,${a.toFixed(3)})`;
+        ctx.fillRect(q[0] - d.s / 2, q[1] - d.s / 2, d.s, d.s);
+      }
+      ctx.globalCompositeOperation = "source-over";
+
+      // links (curved through the mid shell)
+      const sorted = [...nodes].sort((a, b) => b.dep - a.dep);
+      for (const n of sorted) {
+        const p = n.parent, col = MCOL[n.mech];
+        const pp = p ? [p.x, p.y] : [centre[0], centre[1]];
+        const pu = p ? p.u : n.u, prr = p ? p.rr : 0;
+        const mid = norm([pu[0] + n.u[0], pu[1] + n.u[1], pu[2] + n.u[2]]), mr = (prr + n.rr) / 2;
+        const qc = P(mid.map((x) => x * mr));
+        ctx.strokeStyle = U.rgba(col, (0.1 + n.glow * 0.6) * depthA(n.dep));
+        ctx.lineWidth = (0.7 + n.glow * 0.9) * n.f;
+        ctx.beginPath(); ctx.moveTo(pp[0], pp[1]); ctx.quadraticCurveTo(qc[0], qc[1], n.x, n.y); ctx.stroke();
       }
       ctx.lineWidth = 1;
 
-      // centre
-      ctx.fillStyle = "#000"; ctx.strokeStyle = C.ink;
-      ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      U.text(ctx, "evacuation", cx, cy - 6, { color: C.ink, size: 10, align: "center", base: "middle" });
-      U.text(ctx, "outcome", cx, cy + 7, { color: C.ink, size: 10, align: "center", base: "middle" });
-
-      // nodes + labels
-      for (const n of nodes) {
-        const col = MCOL[n.mech], g = n.glow;
-        const r = n.depth === 0 ? 12 : 3 + g * 1.5;
+      // nodes, far to near
+      let centreDone = false;
+      for (const n of sorted) {
+        if (!centreDone && n.dep < 0.5) {
+          centreDone = true;
+          ctx.fillStyle = "#000"; ctx.strokeStyle = C.ink;
+          ctx.beginPath(); ctx.arc(centre[0], centre[1], 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          U.text(ctx, "evacuation", centre[0], centre[1] - 6, { color: C.ink, size: 9.5, align: "center", base: "middle" });
+          U.text(ctx, "outcome", centre[0], centre[1] + 7, { color: C.ink, size: 9.5, align: "center", base: "middle" });
+        }
+        const col = MCOL[n.mech], g = n.glow, da = depthA(n.dep);
+        const r = (n.depth === 0 ? 12 : 3 + g * 1.5) * n.f;
         const st = mode === "framework" ? null : tested.has(n) ? "done" : progressing.has(n) ? "prog" : "todo";
-        ctx.globalAlpha = 0.3 + g * 0.7;
-        if (st === "todo") { ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
+        ctx.globalAlpha = (0.3 + g * 0.7) * da;
+        if (n.depth === 0) { ctx.fillStyle = "#000"; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        else if (st === "todo") { ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
         else if (st === "prog") { ctx.strokeStyle = col; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, r, -Math.PI / 2, Math.PI / 2); ctx.fill(); }
-        else { ctx.fillStyle = n.depth === 0 ? "#000" : col; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); if (n.depth === 0) ctx.stroke(); }
-        if (n.depth === 0) { ctx.globalAlpha = 1; U.text(ctx, n.code, n.x, n.y + 0.5, { color: g > 0.5 ? C.ink : C.mute, size: 10, weight: 700, align: "center", base: "middle" }); }
+        else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); }
         if (g > 0.5 && (n === hover || mode === "future")) { ctx.strokeStyle = U.rgba(col, 0.5); ctx.beginPath(); ctx.arc(n.x, n.y, r + 5 + Math.sin(t * 3) * 1.5, 0, Math.PI * 2); ctx.stroke(); }
         ctx.globalAlpha = 1;
-
-        // labels: mechanisms always; others when lit
         if (n.depth === 0) {
-          const ma = (n.from + n.to) / 2, txt = `${n.code} ${n.label}`;
-          let lx = cx + Math.cos(ma) * (R[5] + 30), ly = cy + Math.sin(ma) * (R[5] + 30);
-          ctx.font = U.font(11);
-          const tw = ctx.measureText(txt).width, align = Math.cos(ma) > 0.25 ? "left" : Math.cos(ma) < -0.25 ? "right" : "center";
-          const left = align === "left" ? lx : align === "right" ? lx - tw : lx - tw / 2;
-          lx += Math.max(0, 4 - left) - Math.max(0, left + tw - (w - 4));
-          if (g <= 0.5 || mode !== "framework") U.text(ctx, txt, lx, ly, { color: g > 0.5 ? C.ink : C.faint, size: 11, align, base: "middle" });
-        } else if (g > 0.45 && (!n.kids.length || n === hover || hoverPath.has(n) && hover && hover.depth >= n.depth)) {
-          const flip = Math.cos(n.a) < 0;
-          ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(flip ? n.a + Math.PI : n.a);
-          const txt = n.label;
-          U.text(ctx, txt, flip ? -8 : 8, 0, { color: n === hover ? C.ink : U.mix("#555b66", "#e6e8ec", (g - 0.45) / 0.55), size: n.kids.length ? 10 : 9.5, align: flip ? "right" : "left", base: "middle" });
-          ctx.restore();
+          U.text(ctx, n.code, n.x, n.y + 0.5, { color: U.mix("#555b66", g > 0.5 ? "#e6e8ec" : "#8b919c", da), size: 10 * n.f, weight: 700, align: "center", base: "middle" });
+          const q = P(n.u.map((x) => x * 1.12));
+          if (g <= 0.5 || mode !== "framework") { ctx.globalAlpha = da; U.text(ctx, `${n.code} ${n.label}`, q[0], q[1], { color: C.faint, size: 10.5, align: q[0] < cx ? "right" : "left", base: "middle" }); ctx.globalAlpha = 1; }
+        } else if (g > 0.45 && (!n.kids.length || n === hover || (hover && hoverPath.has(n) && hover.depth >= n.depth))) {
+          const left = n.x < centre[0];
+          ctx.globalAlpha = Math.max(0.35, da);
+          U.text(ctx, n.label, n.x + (left ? -8 : 8), n.y, { color: n === hover ? C.ink : U.mix("#555b66", "#e6e8ec", (g - 0.45) / 0.55), size: 10, align: left ? "right" : "left", base: "middle" });
+          ctx.globalAlpha = 1;
         }
       }
 
-      // active mechanism title
-      const am = hover ? mechs[hover.mech] : FOCUS === null ? null : mechs[Math.min(step, mechs.length - 1)];
+      // active mechanism title + hints
+      const am = hover ? mechs[hover.mech] : mechs[Math.min(step, mechs.length - 1)];
       if (am && mode === "framework") {
         U.text(ctx, am.code, 8, 18, { color: MCOL[am.mech], size: 11 });
         U.text(ctx, am.label, 34, 18, { color: C.ink, size: 15, sans: true, weight: 600 });
       }
-
       if (mode !== "framework") U.text(ctx, "● tested   ◐ in progress   ○ to explore", w - 8, 18, { color: C.faint, size: 10, align: "right" });
-      else U.text(ctx, "hover a node →", w - 8, 18, { color: C.faint, size: 10, align: "right" });
+      else U.text(ctx, "drag to turn · hover a node", w - 8, 18, { color: C.faint, size: 10, align: "right" });
     },
   };
 };
