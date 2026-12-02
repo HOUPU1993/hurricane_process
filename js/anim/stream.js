@@ -32,6 +32,11 @@ ANIM.stream = (ctx, api) => {
       PH.forEach((_, i) => (lit[i] = U.follow(lit[i], step === 0 ? (i === curPh ? 1 : 0.2) : 0.35, dt, 0.3)));
       pairs = U.follow(pairs, step === 1 ? 1 : 0, dt, 0.35);
       const pos = {};
+      // step 1 block (timeline, phases, general row) is centred vertically and hidden in step 2
+      const blockTop = h * 0.07 - 20, blockBot = h * 0.56 + 46;
+      const oy = (h - (blockBot - blockTop)) / 2 - blockTop;
+      if (step === 0) {
+      ctx.save(); ctx.translate(0, oy);
 
       // timeline
       const ry = h * 0.07;
@@ -84,10 +89,13 @@ ANIM.stream = (ctx, api) => {
       });
       ctx.globalAlpha = 1;
 
+      ctx.restore();
+      }
+
       // pairs: compete (rope pulled both ways) or reinforce (two arrows joining)
       if (pairs > 0.02) {
         ctx.globalAlpha = pairs;
-        const py0 = h * 0.7, rowH = Math.min(42, h * 0.065);
+        const rowH = Math.min(56, h * 0.09), py0 = h / 2 - rowH;
         const ax = x0 + (x1 - x0) * 0.36, bx = x0 + (x1 - x0) * 0.64;
         PAIRS.forEach((q, i) => {
           const y = py0 + i * rowH, compete = q.kind === "compete";

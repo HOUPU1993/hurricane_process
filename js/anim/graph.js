@@ -47,6 +47,7 @@ ANIM.graph = (ctx, api) => {
   // ---------- focus per bullet ----------
   const FOCUS = {
     framework: mechs.map((m) => subtree(m)),
+    hero: mechs.map((m) => subtree(m)),
     progress: [
       [...route(2, "Tenure length"), ...route(1, "Active mortgage")],
       route(3, "After: impacts at home"),
@@ -174,7 +175,9 @@ ANIM.graph = (ctx, api) => {
   let hover = null, hoverAt = 0;
   return {
     draw(t, dt) {
-      const { w, h, step, mouse } = api;
+      const { w, h, mouse } = api;
+      // home page: cycle through the six mechanisms on its own
+      const step = mode === "hero" ? Math.floor(t / 4) % mechs.length : api.step;
       const cx = w * 0.5, cy = h * 0.52, S = Math.min(w, h) * 0.38;
       // turn the active mechanism toward the viewer, with a slow sway; drag adds an offset
       // aim at the hovered mechanism, else at the mean direction of the nodes in focus
@@ -291,7 +294,7 @@ ANIM.graph = (ctx, api) => {
         if (n.depth === 0) {
           U.text(ctx, n.code, n.x, n.y + 0.5, { color: U.mix("#555b66", g > 0.5 ? "#e6e8ec" : "#8b919c", da), size: 10 * n.f, weight: 700, align: "center", base: "middle" });
           const q = P(n.u.map((x) => x * 1.12));
-          if (g <= 0.5 || mode !== "framework") { ctx.globalAlpha = da; U.text(ctx, `${n.code} ${n.label}`, q[0], q[1], { color: C.faint, size: 10.5, align: q[0] < cx ? "right" : "left", base: "middle" }); ctx.globalAlpha = 1; }
+          if (g <= 0.5 || (mode !== "framework" && mode !== "hero")) { ctx.globalAlpha = da; U.text(ctx, `${n.code} ${n.label}`, q[0], q[1], { color: C.faint, size: 10.5, align: q[0] < cx ? "right" : "left", base: "middle" }); ctx.globalAlpha = 1; }
         } else if (g > 0.45) {
           // typographic hierarchy by depth: level 1 large bold sans in branch colour, then smaller and lighter
           const k = (g - 0.45) / 0.55, lvl = Math.min(n.depth, 4), out = n.x < centre[0], left = n.kids.length ? !out : out; // inner labels face the centre, leaves face outward
@@ -329,7 +332,7 @@ ANIM.graph = (ctx, api) => {
 
       // active mechanism title + hints
       const am = hover ? mechs[hover.mech] : mechs[Math.min(step, mechs.length - 1)];
-      if (am && mode === "framework") {
+      if (am && (mode === "framework" || mode === "hero")) {
         U.text(ctx, am.code, 8, 18, { color: MCOL[am.mech], size: 11 });
         U.text(ctx, am.label, 34, 18, { color: C.ink, size: 15, sans: true, weight: 600 });
       }

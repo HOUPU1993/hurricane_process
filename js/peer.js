@@ -65,7 +65,7 @@ window.PeerViz = (canvas, stepsEl) => {
     if (auto && st > 6) go((stage + 1) % STAGES.length);
     if (!w) size();
     ctx.clearRect(0, 0, w, h);
-    const gw = w * 0.62, cx = gw * 0.5, cy = h * 0.5, S = Math.min(gw, h) * 0.46;
+    const gw = w, cx = gw * 0.5, cy = h * 0.5, S = Math.min(gw, h) * 0.46;
     const X = (n) => cx + n.x * S, Y = (n) => cy + n.y * S;
     const clock = ((t * 0.35) % (tMax + 1.5));
     const left = (n) => n.t <= clock;
@@ -107,48 +107,6 @@ window.PeerViz = (canvas, stepsEl) => {
     U.text(ctx, "● evacuated   ● not yet", 8, h - 10, { color: C.faint, size: 10 });
     U.text(ctx, "coast ←", 8, 16, { color: C.faint, size: 10 });
 
-    // right panel
-    const px = gw + 20, pw = w - px - 8;
-    const share = (set) => { const a = [...set]; return a.length ? a.filter((j) => left(nodes[j])).length / a.length : 0; };
-    U.text(ctx, STAGES[stage].key.toUpperCase(), px, 26, { color: C.mute, size: 10.5 });
-    if (stage === 0) {
-      U.text(ctx, `${N} households · ${edges.length} co-presence ties`, px, 54, { color: C.ink, size: 14, sans: true, weight: 600 });
-      U.text(ctx, "ties inferred from geographic coincidences", px, 74, { color: C.faint, size: 10 });
-    }
-    if (stage === 1) {
-      const rows = [["direct · 1-hop", share(hop1), C.blue], ["indirect · 2-hop", share(hop2), U.rgba(C.blue, 0.6)]];
-      rows.forEach(([l, v, c], k) => {
-        const y = 56 + k * 40;
-        U.text(ctx, l, px, y, { color: C.mute, size: 10.5 });
-        ctx.fillStyle = "#15171b"; ctx.fillRect(px, y + 8, pw, 8); ctx.fillStyle = c; ctx.fillRect(px, y + 8, pw * v, 8);
-        U.text(ctx, `${Math.round(v * 100)}%`, px + pw, y, { color: C.ink, size: 10.5, align: "right" });
-      });
-      // time-varying curve of direct share
-      const y0 = 190, hh = 70;
-      U.text(ctx, "time-varying · direct share", px, y0 - 10, { color: C.mute, size: 10.5 });
-      ctx.strokeStyle = "#2a2e35"; ctx.strokeRect(px, y0, pw, hh);
-      ctx.strokeStyle = C.blue; ctx.beginPath();
-      for (let k = 0; k <= 60; k++) {
-        const tt = (k / 60) * (tMax + 1.5), v = [...hop1].filter((j) => nodes[j].t <= tt).length / hop1.size;
-        const x = px + (k / 60) * pw, y = y0 + hh - v * hh; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-      ctx.fillStyle = C.ink; ctx.fillRect(px + (clock / (tMax + 1.5)) * pw - 0.5, y0, 1, hh);
-    }
-    if (stage === 2) {
-      U.text(ctx, "embedding of the focal household", px, 54, { color: C.mute, size: 10.5 });
-      for (let k = 0; k < 32; k++) {
-        const v = 0.5 + 0.5 * Math.sin(k * 1.7 + Math.floor(st * 0.6) * 0.9 + (k % 5));
-        ctx.fillStyle = U.rgba(C.violet, 0.15 + v * 0.8);
-        ctx.fillRect(px + (k % 8) * (pw / 8), 66 + Math.floor(k / 8) * 22, pw / 8 - 3, 18);
-      }
-      U.text(ctx, "→ P(evacuate)", px, 182, { color: C.ink, size: 12 });
-    }
-    if (stage === 3) {
-      U.text(ctx, "influential substructure", px, 54, { color: C.ink, size: 14, sans: true, weight: 600 });
-      U.text(ctx, `${expl.size} households · early evacuees`, px, 74, { color: C.faint, size: 10 });
-      U.text(ctx, "→ pressure propagation pathway", px, 98, { color: C.amber, size: 11 });
-    }
     U.text(ctx, "schematic · illustrative network", w - 8, h - 10, { color: C.faint, size: 9.5, align: "right" });
     raf = requestAnimationFrame(frame);
   }
