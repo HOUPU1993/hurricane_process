@@ -36,7 +36,7 @@ ANIM.tools = (ctx, api) => {
       <button class="pri wide">Register Abuela for bus pickup</button>
     </div>
     <div class="scr" data-s="1">
-      <small class="where">Mandatory evacuation · Lee County EOC</small>
+      <small class="where">Mandatory evacuation · County Emergency Management</small>
       <div class="ans red"><em>Leave by 6:00 PM</em><b class="cd">3:42:10</b><span>Zone A · surge up to 12 ft</span></div>
       <div class="nudge"><b>7 of 10 neighbors on your street have left</b><span>shown because neighbors' choices matter to you</span></div>
       <div class="cardx kv"><span>Riverside High · pets allowed</span><b>42% full · 38 min via SR-31 · I-75 heavy</b></div>
@@ -164,7 +164,7 @@ ANIM.tools = (ctx, api) => {
   const ALLOC = [["Buses", 30], ["Shelter beds", 5000], ["Pet spaces", 200], ["Volunteers", 200]];
   const tablet = `
   <div class="dv tablet"><div class="tscr">
-    <div class="ttop"><b>Lee County EOC</b><span>Hurricane Milton · landfall in 48 h</span><div class="tseg"><b>Who stays</b><b>Buses</b><b>Resources</b><b>Handbooks</b><b>Live</b></div></div>
+    <div class="ttop"><b>County Emergency Management Office</b><span>Milton · 48 h</span><div class="tseg"><b>Who stays</b><b>Buses</b><b>Resources</b><b>Handbooks</b><b>Live</b></div></div>
     <div class="tbody">
       <div class="tmap2"><svg viewBox="0 0 400 270"><rect width="400" height="270" rx="12" class="tsea"/>${cells}<g class="busg">${busPaths}<circle cx="360" cy="40" r="9" class="hub"/><text x="334" y="66" class="hubt">shelter</text></g></svg>
         <div class="tleg"></div></div>
@@ -205,12 +205,28 @@ ANIM.tools = (ctx, api) => {
     </div>
   </div></div>`;
 
+  // ---------------- landscape table: existing products by audience ----------------
+  const LAND = [
+    ["Public", "#ff9f0a", "FEMA App · FL Know Your Zone · county apps (Ready Pinellas, Broward Emergency Ready) · Florida Storms",
+      ["weather alerts & warnings", "look up my evacuation zone", "shelters, routes, checklists", "register vulnerable residents"],
+      ["same message for everyone", "no nudge for why people stay (no ride, false alarms, family)", "no before → during → after flow", "no 'is it safe to return?' for my home"]],
+    ["Professionals", "#9b7bff", "FLEE 2.0 (agent-based) · HEMP (LSU) · HES behavioral analysis · research ABMs",
+      ["simulate evacuation traffic & clearance", "estimate participation for one region", "what-if runs for a single storm"],
+      ["research code, not a usable product", "no cross-storm evidence on which policies work", "no best policy mix for a given forecast", "ignores competing / reinforcing mechanisms"]],
+    ["Disaster managers", "#2fb7a6", "HURREVAC / HVX (FEMA · NHC · USACE) · WebEOC · Everbridge",
+      ["forecast + clearance time → when to order", "incident & resource logging", "mass notification"],
+      ["static survey-based behavior assumptions", "no who-stays-and-why by tract", "no targeted messenger / bus planning", "no multilingual handbooks, no live check vs expected"]],
+  ];
+  const land = `<div class="dv land"><div class="lhd"><span>Audience</span><span>Existing products</span><span>Can do</span><span>Cannot do</span></div>${LAND.map(
+    ([a, c, p, yes, no]) => `<div class="lrow" style="--c:${c}"><b>${a}</b><span class="lp">${p}</span><ul class="ly">${yes.map((x) => `<li>${x}</li>`).join("")}</ul><ul class="ln">${no.map((x) => `<li>${x}</li>`).join("")}</ul></div>`
+  ).join("")}<div class="lft">Existing tools answer <b>where is the risk and when to order</b>. Ours answer <b>who will stay, why, and which mix of actions gets them out</b>.</div></div>`;
+
   const box = document.createElement("div");
   box.className = "devs";
-  box.innerHTML = [phone, laptop, tablet].map((d, i) => `<div class="dslot" data-i="${i}">${d}</div>`).join("");
+  box.innerHTML = [land, phone, laptop, tablet].map((d, i) => `<div class="dslot" data-i="${i}">${d}</div>`).join("");
   stage.append(box);
   const slots = [...box.querySelectorAll(".dslot")];
-  const [P0, P1, P2] = slots;
+  const [, P0, P1, P2] = slots;
 
   // ---------------- interaction state ----------------
   let last = -1, t0 = 0, now = 0;
@@ -252,8 +268,13 @@ ANIM.tools = (ctx, api) => {
     resize: fit,
     draw(t) {
       now = t;
-      const step = api.step;
-      if (step !== last) { last = step; t0 = t; slots.forEach((s, i) => s.classList.toggle("on", i === step)); fit(); S.forEach((s) => { s.v = 0; s.at = t; s.hold = 0; }); manual = false; on.clear(); help.classList.remove("on"); }
+      const raw = api.step, step = raw - 1;
+      if (raw !== last) { last = raw; t0 = t; slots.forEach((s, i) => s.classList.toggle("on", i === raw)); fit(); S.forEach((s) => { s.v = 0; s.at = t; s.hold = 0; }); manual = false; on.clear(); help.classList.remove("on"); }
+      if (step < 0) {
+        // stagger rows in when the table appears
+        slots[0].querySelectorAll(".lrow,.lft").forEach((r, k) => r.classList.toggle("in", t - t0 > 0.15 + k * 0.35));
+        return;
+      }
       const s = S[step], auto = t > s.hold, age = t - s.at;
 
       // ---------- phone ----------
