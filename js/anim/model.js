@@ -1,6 +1,6 @@
 // 02 · The gap. Steps 1–3: H, E, V predict the aggregate rate but miss individual choices.
 // Step 4: two households with the same profile make different choices; one specific
-// motivation explains each. A bicycle analogy runs underneath. Illustrative content.
+// motivation explains each. Illustrative content.
 ANIM.model = (ctx, api) => {
   const R = U.rng(8);
   const N = 24;
@@ -11,7 +11,6 @@ ANIM.model = (ctx, api) => {
     { name: "Household B", choice: "STAYED", color: C.red, quote: "The shelter wouldn't take my dogs." },
   ];
   const MACRO = [["income", 0.62, "$62k"], ["age", 0.54, "54"], ["homeowner", 1, "yes"], ["evacuation zone", 1, "A"]];
-  const BIKE = [["money", true], ["knows where to buy", true], ["motivation", false], ["bought a bike", null]];
   const face = Array.from({ length: 70 }, () => {
     const a = R() * 6.283, r = Math.sqrt(R());
     return R() < 0.55 ? [Math.cos(a) * r * 6, -8 + Math.sin(a) * r * 7.5] : [(R() - 0.5) * 22 * (0.5 + R() * 0.5), 3 + R() * 8];
@@ -77,10 +76,10 @@ ANIM.model = (ctx, api) => {
   function twins(t) {
     const { w, h } = api;
     const age = api.stepT;
-    U.text(ctx, "SAME PROFILE, DIFFERENT CHOICE", w * 0.04, h * 0.1, { color: C.mute, size: 10.5 });
-    U.text(ctx, "as in survey-based evacuation studies", w * 0.04, h * 0.1 + 16, { color: C.faint, size: 10 });
+    U.text(ctx, "SAME PROFILE, DIFFERENT CHOICE", w * 0.04, h * 0.2, { color: C.mute, size: 10.5 });
+    U.text(ctx, "as in survey-based evacuation studies", w * 0.04, h * 0.2 + 16, { color: C.faint, size: 10 });
     HH.forEach((hh, i) => {
-      const x = w * (0.04 + i * 0.5), cw = w * 0.42, y = h * 0.2;
+      const x = w * (0.04 + i * 0.5), cw = w * 0.42, y = h * 0.3;
       const reveal = U.clamp((age - 0.4 - i * 0.3) * 2);
       // header with point-cloud head
       for (const [fx, fy] of face) { ctx.fillStyle = U.rgba(C.ink, 0.7); ctx.fillRect(x + 12 + fx, y + 12 + fy, 1.4, 1.4); }
@@ -108,18 +107,6 @@ ANIM.model = (ctx, api) => {
       ctx.strokeStyle = hh.color; ctx.beginPath(); ctx.moveTo(x + 20, qy + 44); ctx.lineTo(x + 20, qy + 66); ctx.stroke();
       U.pill(ctx, hh.choice, x + 20, qy + 80, { color: hh.color, border: hh.color, size: 12 });
       ctx.globalAlpha /= done ? 1 : 0.25;
-    });
-    // bicycle analogy
-    const by = h * 0.9, bx0 = w * 0.04, step = (w * 0.9) / BIKE.length;
-    U.text(ctx, "EVERYDAY ANALOGY · buying a bicycle", bx0, by - 26, { color: C.faint, size: 10 });
-    BIKE.forEach(([l, ok], k) => {
-      const x = bx0 + k * step;
-      const isM = ok === false, isEnd = ok === null;
-      const label = ok === true ? `${l} ✓` : l;
-      const col = isM ? C.amber : isEnd ? C.ink : C.mute;
-      const pw = U.pill(ctx, label, x, by, { color: col, border: isM ? C.amber : isEnd ? C.ink : "#2a2e35", size: 11, align: "left" });
-      if (isM) { ctx.strokeStyle = U.rgba(C.amber, 0.35); ctx.beginPath(); ctx.roundRect(x - 4, by - 15, pw + 8, 30, 15); ctx.stroke(); }
-      if (k < BIKE.length - 1) U.text(ctx, k < 2 ? "+" : "→", x + pw + (step - pw) / 2, by + 4, { color: C.faint, size: 12, align: "center" });
     });
   }
 
