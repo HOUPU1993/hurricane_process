@@ -284,10 +284,18 @@ ANIM.graph = (ctx, api) => {
           U.text(ctx, n.code, n.x, n.y + 0.5, { color: U.mix("#555b66", g > 0.5 ? "#e6e8ec" : "#8b919c", da), size: 10 * n.f, weight: 700, align: "center", base: "middle" });
           const q = P(n.u.map((x) => x * 1.12));
           if (g <= 0.5 || mode !== "framework") { ctx.globalAlpha = da; U.text(ctx, `${n.code} ${n.label}`, q[0], q[1], { color: C.faint, size: 10.5, align: q[0] < cx ? "right" : "left", base: "middle" }); ctx.globalAlpha = 1; }
-        } else if (g > 0.45 && (!n.kids.length || n === hover || (hover && hoverPath.has(n) && hover.depth >= n.depth))) {
-          const left = n.x < centre[0];
+        } else if (g > 0.45) {
+          // leaves: label beside the node; inner nodes: label above, in the branch colour
+          const left = n.x < centre[0], inner = n.kids.length > 0;
           ctx.globalAlpha = Math.max(0.35, da);
-          U.text(ctx, n.label, n.x + (left ? -8 : 8), n.y, { color: n === hover ? C.ink : U.mix("#555b66", "#e6e8ec", (g - 0.45) / 0.55), size: 10, align: left ? "right" : "left", base: "middle" });
+          const col2 = n === hover ? C.ink : inner ? U.mix("#555b66", MCOL[n.mech], (g - 0.45) / 0.55) : U.mix("#555b66", "#e6e8ec", (g - 0.45) / 0.55);
+          if (inner) {
+            ctx.font = U.font(10, 600);
+            const tw = ctx.measureText(n.label).width;
+            ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(n.x - tw / 2 - 3, n.y - 21, tw + 6, 13);
+            U.text(ctx, n.label, n.x, n.y - 9, { color: col2, size: 10, weight: 600, align: "center", base: "bottom" });
+          }
+          else U.text(ctx, n.label, n.x + (left ? -8 : 8), n.y, { color: col2, size: 10, align: left ? "right" : "left", base: "middle" });
           ctx.globalAlpha = 1;
         }
       }
